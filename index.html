@@ -44,6 +44,7 @@ nav button[aria-pressed=true]{background:var(--gold);color:#2a1606}
     <button id="tabHist" aria-pressed="false">History</button>
   </nav>
   <div id="status">Connecting to saved bakes…</div>
+  <button id="installBtn" hidden style="margin-top:12px;background:var(--gold);color:#2a1606">Install Bake Log as an app</button>
 </div></header>
 
 <style>
@@ -218,7 +219,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
 </main>
 <div id="viewer" role="dialog" aria-modal="true" hidden><img id="viewerImg" alt="Bread photo"><p id="viewerNote" style="color:#fff;margin:0;font-size:14px"></p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><a id="viewerLink" hidden href="#" target="_blank" rel="noopener" style="color:#fff;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #fff6;border-radius:12px;text-decoration:none;font-weight:600">Open in Google Drive</a><button class="ghost" id="viewerClose">Close</button></div></div>
 <style>#viewer{position:fixed;inset:0;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;z-index:5}#viewer[hidden]{display:none}#viewer img{max-width:100%;max-height:85vh;border-radius:8px}#viewer button{color:#fff;border-color:#fff6}</style>
-<footer style="text-align:center;color:var(--soft);font-size:13px;padding:0 16px 28px">Sourdough Bake Log <span id="appVer"></span></footer>
+<footer style="text-align:center;color:var(--soft);font-size:13px;padding:0 16px 28px">Sourdough Bake Log <button id="appVer" style="min-height:32px;padding:0 6px;background:none;color:inherit;font-weight:400;text-decoration:underline dotted" aria-label="App version, tap for install check"></button>
+  <pre id="diag" hidden style="text-align:start;white-space:pre-wrap;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px auto;max-width:520px"></pre></footer>
 <div id="confirmBox" role="dialog" aria-modal="true" hidden><div>
   <p id="confirmText">Delete this bake?</p>
   <div style="display:flex;gap:10px"><button class="danger" id="cYes">Delete</button><button class="ghost" id="cNo">Keep</button></div>
@@ -227,7 +229,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
 <script>
 {
 const $ = id => document.getElementById(id);
-const APP_VERSION = "1.6.0";   // bump on every change: big feature → middle number, small fix → last number
+const APP_VERSION = "1.6.1";   // bump on every change: big feature → middle number, small fix → last number
 // ---- field definitions (key, label, unit, default) ----
 const ING = [["flour","Flour","g",400],["water","Water","g",250],["starter","Starter","g",80],["salt","Salt","g",9],["vwg","Vital wheat gluten","g",5]];
 const PROC = [["autolyse","Autolyse","min",30],["mixLow","Mix at power 2","min",5],["mixHigh","Mix at power 4","min",3],["coilFold","Coil fold after","min",30],["bulk","Bulk fermentation","hours",5.5],["coldProof","Cold proof (fridge)","hours",14]];
@@ -703,12 +705,37 @@ $("bkIn").addEventListener("change",async e=>{
 });
 
 // ---- standalone app: offline support and keep data from being cleared ----
+const inst={sw:"not started",prompt:false,installed:false,ev:null};
+const standalone=()=>matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: minimal-ui)").matches;
 if(!IN_CLAUDE){
   $("backup").hidden=false;
   try{navigator.storage?.persist?.()}catch{}
-  if("serviceWorker" in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/.test(location.href))
-    navigator.serviceWorker.register("sw.js").catch(()=>{});
+  if(!("serviceWorker" in navigator)) inst.sw="not supported by this browser";
+  else if(!/^https:|^http:\/\/(localhost|127\.0\.0\.1)/.test(location.href)) inst.sw="needs an https address";
+  else { inst.sw="starting…";
+    navigator.serviceWorker.register("sw.js").then(r=>{inst.sw=r.active?"ready":"installing";navigator.serviceWorker.ready.then(()=>{inst.sw="ready";showDiag(false)})}).catch(e=>{inst.sw="failed: "+(e?.message||e)});
+  }
+  // the browser fires this when it considers the app installable: offer our own Install button
+  addEventListener("beforeinstallprompt",e=>{e.preventDefault();inst.ev=e;inst.prompt=true;if(!standalone())$("installBtn").hidden=false;showDiag(false)});
+  addEventListener("appinstalled",()=>{inst.installed=true;inst.ev=null;$("installBtn").hidden=true;$("status").textContent="Installed. Open Bake Log from your home screen or app drawer.";showDiag(false)});
+  $("installBtn").onclick=async()=>{
+    if(!inst.ev)return;
+    inst.ev.prompt();
+    try{const c=await inst.ev.userChoice;if(c?.outcome==="accepted"){$("installBtn").hidden=true}}catch{}
+    inst.ev=null;
+  };
 }
+function showDiag(toggle){
+  const d=$("diag");if(toggle)d.hidden=!d.hidden;if(d.hidden)return;
+  d.textContent=IN_CLAUDE?"Install check: this is the Claude version. To install the app, open your GitHub Pages link instead."
+   :["Install check — V"+APP_VERSION,
+     "Address: "+location.href,
+     "Running as an installed app: "+(standalone()?"yes":"no (open in the browser)"),
+     "Offline part (sw.js): "+inst.sw,
+     "Browser says it can install: "+(inst.installed?"installed just now":inst.prompt?"yes — use the Install button at the top":"not yet (or this browser doesn't tell pages)"),
+     "Browser: "+navigator.userAgent].join("\n");
+}
+$("appVer").onclick=()=>showDiag(true);
 
 // ---- start ----
 $("appVer").textContent="V"+APP_VERSION;

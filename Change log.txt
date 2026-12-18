@@ -6,6 +6,9 @@ Version numbers: V<major>.<feature>.<fix>
   - the first number changes only for a big rework
 The version shows at the bottom of the app, and each saved bake records which version saved it.
 
+V1.6.1  2026-12-18  Install help: an "Install Bake Log as an app" button appears when the
+                    browser says the app can be installed. Tap the version number at the
+                    bottom for an install check (offline part, installable, running as app).
 V1.6.0  2026-12-18  Scale the recipe for two or more loaves: "Number of loaves" box, and a
                     "Weigh out for N loaves" table. Amounts are entered per loaf; final weight
                     is per loaf. Version number added to the app.
