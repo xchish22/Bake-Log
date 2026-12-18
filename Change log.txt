@@ -1,0 +1,16 @@
+Sourdough Bake Log - change log
+================================
+The working app lives in your Claude account (open it from the Claude app or claude.ai).
+"Sourdough Bake Log.html" in this folder is a copy of the app's code, updated after every change.
+
+2026-12-18  First version: log each bake's ingredients, process, oven settings and results
+            (crust, crumb, taste 1-10), hydration and ratio maths, history with
+            changes-since-last-bake, best bake and score chart.
+2026-12-18  Added photos for each bake (camera or gallery).
+2026-12-18  Added bake-day timer: step-by-step countdowns with alarms, schedule with
+            clock times, "Log this bake" fills in the real times.
+2026-12-18  Photos now save to Google Drive (Sourdough bakes folder, one subfolder per bake date).
+2026-12-18  Started saving a copy of the app to D:\Bake Log after every change.
+2026-12-18  Ready for GitHub: app file renamed to index.html; added README.md, manifest.json
+            and app icons (so Android can install it from GitHub Pages). The GitHub copy saves
+            bakes in the browser only; photos work in the Claude version.

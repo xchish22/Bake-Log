@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sourdough bake log</title>
+<meta name="claude:search" content="A sourdough bake log app for tuning a loaf. You record each bake's process settings (autolyse, mixing, coil fold, bulk fermentation, oven temperatures, covered and uncovered times), score the crust, crumb and taste, attach photos of the loaf saved to Google Drive, and follow a step-by-step bake-day countdown timer with alarms, then compare bakes to see which changes helped. Like a baker's notebook or recipe journal with scores and a trend chart.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf6ee,#17110c);--card:light-dark(#fff,#231a12);--ink:light-dark(#2a1d12,#f3e9dc);--soft:light-dark(#7a6656,#b8a690);--line:light-dark(#eadfcf,#3a2c1f);--crust:#4a2a14;--gold:#e3a336;--chg:light-dark(#fff1d6,#4a3414)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border-radius:12px;border:0;padding:0 18px;font-weight:600;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--crust);color:#fbeedd;padding:22px 0 18px}
+header h1{font-size:32px}
+header p{margin:6px 0 0;color:#e8cfae}
+nav{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+nav button{background:#ffffff1f;color:#fbeedd}
+nav button[aria-pressed=true]{background:var(--gold);color:#2a1606}
+#status{font-size:13px;color:#e8cfae;margin-top:10px}
+</style>
+<header><div class="wrap">
+  <h1>Sourdough bake log</h1>
+  <p id="tag">Record today's bake, score it, tweak one thing next time.</p>
+  <nav>
+    <button id="tabNew" aria-pressed="true">New bake</button>
+    <button id="tabTimer" aria-pressed="false">Timer</button>
+    <button id="tabHist" aria-pressed="false">History</button>
+  </nav>
+  <div id="status">Connecting to saved bakes…</div>
+</div></header>
+
+<style>
+main{padding:18px 0 60px}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+section.card h2{font-size:20px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+label{display:block;font-size:14px;color:var(--soft)}
+label input,label textarea{display:block;width:100%;margin-top:4px;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
+label.changed input{background:var(--chg);border-color:var(--gold)}
+.unit{font-size:13px}
+.calc{margin-top:12px;font-size:15px}
+.calc b{font-family:Outfit;font-size:20px}
+.hint{font-size:14px;color:var(--soft);margin-top:8px}
+.scale{margin-bottom:14px}
+.scale .top{display:flex;justify-content:space-between;align-items:baseline}
+.scale .val{font-family:Outfit;font-size:22px;font-weight:800;color:var(--gold)}
+.scale small{color:var(--soft);font-size:13px}
+input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;position:sticky;bottom:0;padding:12px 0;background:var(--bg)}
+.primary{background:var(--gold);color:#2a1606;flex:1}
+.ghost{background:transparent;border:1px solid var(--line)}
+.danger{background:transparent;border:1px solid #c0533a;color:#c0533a}
+#msg{font-size:14px;color:var(--soft);min-height:20px}
+.photoBtns{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
+.photoBtns label{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;font-weight:600;color:var(--ink);cursor:pointer;border:1px solid var(--line)}
+.photoBtns label.cam{background:var(--gold);color:#2a1606;border:0}
+.photoBtns input{position:absolute;opacity:0;width:1px;height:1px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.thumbs figure{margin:0;position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--line)}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.thumbs button{position:absolute;top:4px;right:4px;min-height:32px;width:32px;padding:0;border-radius:50%;background:#000a;color:#fff;font-size:18px;line-height:1}
+.thumbs .busy{display:grid;place-items:center;font-size:13px;color:var(--soft)}
+</style>
+<main class="wrap">
+<div id="viewNew">
+  <p id="editNote" class="hint" hidden></p>
+  <section class="card">
+    <h2>Today's bake</h2>
+    <div class="grid">
+      <label>Date<input id="date" type="date"></label>
+      <label>Dough temp <span class="unit">°F</span><input id="doughTemp" type="number" inputmode="decimal" step="0.5"></label>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Ingredients</h2>
+    <div class="grid" id="ingGrid"></div>
+    <div class="calc" id="ratios"></div>
+  </section>
+  <section class="card">
+    <h2>Process</h2>
+    <div class="grid" id="procGrid"></div>
+    <p class="hint" id="bulkHint"></p>
+  </section>
+  <section class="card">
+    <h2>Oven</h2>
+    <div class="grid" id="ovenGrid"></div>
+    <div class="calc" id="ovenTotal"></div>
+  </section>
+  <section class="card">
+    <h2>Results</h2>
+    <div class="grid" id="resGrid" style="margin-bottom:14px"></div>
+    <div id="scales"></div>
+    <h3 style="font-size:17px;margin:4px 0 0">Photos</h3>
+    <div id="photoArea">
+      <div class="photoBtns">
+        <label class="cam">Take photo<input id="camIn" type="file" accept="image/*" capture="environment"></label>
+        <label>Choose from gallery<input id="galIn" type="file" accept="image/*" multiple></label>
+      </div>
+      <div class="thumbs" id="formThumbs"></div>
+    </div>
+    <p class="hint" id="photoOff" hidden>Connecting to Google Drive…</p>
+    <label style="margin-top:14px">Notes — what you'd change next time<textarea id="notes" rows="3"></textarea></label>
+  </section>
+  <div class="actions">
+    <button class="primary" id="save">Save bake</button>
+    <button class="ghost" id="reset">Start from last bake</button>
+  </div>
+  <div id="msg"></div>
+</div>
+
+<style>
+#viewHist[hidden],#viewNew[hidden],#viewTimer[hidden]{display:none}
+.best{background:var(--crust);color:#fbeedd;border-radius:16px;padding:16px;margin-bottom:14px}
+.best h2{font-size:20px}
+.best p{margin:6px 0 0;color:#e8cfae}
+.chart{display:flex;align-items:flex-end;gap:6px;height:120px;padding:8px 0;overflow-x:auto}
+.chart div{flex:0 0 22px;background:var(--gold);border-radius:6px 6px 0 0;position:relative}
+.chart div span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:12px;color:var(--soft)}
+.bake{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.bake .head{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.bake h3{font-size:18px}
+.score{font-family:Outfit;font-weight:800;font-size:24px;color:var(--gold)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chips span{font-size:13px;background:var(--chg);border-radius:999px;padding:4px 10px}
+.bake dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:4px 14px;margin:8px 0;font-size:14px}
+.bake dt{color:var(--soft)}
+.bake dd{margin:0 0 6px;font-weight:600}
+.bake .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.bake .row button{min-height:40px;padding:0 14px}
+#empty{color:var(--soft)}
+#confirmBox{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px}
+#confirmBox[hidden]{display:none}
+#confirmBox div{background:var(--card);border-radius:16px;padding:20px;max-width:360px}
+</style>
+<div id="viewHist" hidden>
+  <div class="best" id="best"></div>
+  <section class="card">
+    <h2>Overall score per bake</h2>
+    <div class="chart" id="chart"></div>
+  </section>
+  <p id="empty" hidden>No bakes saved yet. Save your first one on the New bake tab.</p>
+  <div id="list"></div>
+</div>
+<style>
+.now{background:var(--crust);color:#fbeedd;border-radius:16px;padding:18px;margin-bottom:14px}
+.now.ring{animation:ring 1s steps(2) infinite}
+@keyframes ring{50%{background:var(--gold);color:#2a1606}}
+.now .stepNo{font-size:14px;opacity:.8}
+.now h2{font-size:26px;margin:4px 0 2px}
+.clock{font-family:Outfit;font-weight:800;font-size:64px;line-height:1;margin:10px 0 4px;font-variant-numeric:tabular-nums}
+.now .ends{font-size:16px;opacity:.9}
+.now .todo{margin:12px 0 0;font-size:16px}
+.now .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.now .row button{background:#ffffff26;color:inherit}
+.now .row .primary{background:var(--gold);color:#2a1606;flex:1 1 100%}
+.now.ring .row .primary{background:#2a1606;color:#fbeedd}
+.plan{list-style:none;margin:0;padding:0}
+.plan li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.plan li:last-child{border:0}
+.plan .t{font-weight:600}
+.plan .d{color:var(--soft);font-size:14px}
+.plan .c{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.plan li.done{opacity:.6}
+.plan li.cur{background:var(--chg);border-radius:10px;padding-inline:10px}
+.banner{background:var(--chg);border:1px solid var(--gold);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:15px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+</style>
+<div id="viewTimer" hidden>
+  <div class="banner" id="soundNote" hidden>Tap anywhere on the page to turn on the alarm sound.</div>
+  <div id="tmMain"></div>
+  <div class="tools" id="tmTools" hidden>
+    <button class="ghost" id="wakeBtn">Keep screen on</button>
+    <button class="ghost" id="testSound">Test alarm</button>
+    <button class="danger" id="tmCancel">Cancel bake day</button>
+  </div>
+  <section class="card">
+    <h2 id="planTitle">Bake-day plan</h2>
+    <ul class="plan" id="plan"></ul>
+  </section>
+  <p class="hint">Alarms only sound while this app is open on screen. Your phone pauses it when the screen turns off. For long steps like bulk and cold proof, set a phone alarm for the "ends at" time. When you come back, the timer will have kept counting.</p>
+</div>
+</main>
+<div id="viewer" role="dialog" aria-modal="true" hidden><img id="viewerImg" alt="Bread photo"><p id="viewerNote" style="color:#fff;margin:0;font-size:14px"></p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><a id="viewerLink" hidden href="#" target="_blank" rel="noopener" style="color:#fff;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #fff6;border-radius:12px;text-decoration:none;font-weight:600">Open in Google Drive</a><button class="ghost" id="viewerClose">Close</button></div></div>
+<style>#viewer{position:fixed;inset:0;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;z-index:5}#viewer[hidden]{display:none}#viewer img{max-width:100%;max-height:85vh;border-radius:8px}#viewer button{color:#fff;border-color:#fff6}</style>
+<div id="confirmBox" role="dialog" aria-modal="true" hidden><div>
+  <p id="confirmText">Delete this bake?</p>
+  <div style="display:flex;gap:10px"><button class="danger" id="cYes">Delete</button><button class="ghost" id="cNo">Keep</button></div>
+</div></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+// ---- field definitions (key, label, unit, default) ----
+const ING = [["flour","Flour","g",400],["water","Water","g",250],["starter","Starter","g",80],["salt","Salt","g",9],["vwg","Vital wheat gluten","g",5]];
+const PROC = [["autolyse","Autolyse","min",30],["mixLow","Mix at power 2","min",5],["mixHigh","Mix at power 4","min",3],["coilFold","Coil fold after","min",30],["bulk","Bulk fermentation","hours",5.5],["coldProof","Cold proof (fridge)","hours",14]];
+const OVEN = [["preheat","Preheat pan","°F",500],["bakeTemp","Bake temp","°F",435],["covered","Covered","min",15],["uncovered","Uncovered","min",28]];
+const RES = [["weight","Final weight (baked)","g",""]];
+const SCALES = [["crust","Crust colour","1 pale · 10 very dark"],["crumb","Cut crumb","1 dense · 10 open & even"],["taste","Taste","1 bland · 10 superb"]];
+const NUMS = [...ING,...PROC,...OVEN,...RES];
+const LABEL = Object.fromEntries([...NUMS.map(f=>[f[0],f[1]]),...SCALES.map(s=>[s[0],s[1]]),["doughTemp","Dough temp"]]);
+const UNIT = Object.fromEntries([...NUMS.map(f=>[f[0],f[2]]),["doughTemp","°F"]]);
+const TRACK = ["doughTemp",...ING,...PROC,...OVEN].map(f=>Array.isArray(f)?f[0]:f); // settings compared between bakes
+
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today = () => {const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const fmtDate = s => {if(!s)return"";const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"})};
+const num = v => v===""||v==null||isNaN(+v)?null:+v;
+
+// ---- build form ----
+const fieldHTML = f => `<label id="L_${f[0]}">${f[1]} <span class="unit">${f[2]}</span><input id="${f[0]}" type="number" inputmode="decimal" step="any"></label>`;
+$("ingGrid").innerHTML = ING.map(fieldHTML).join("");
+$("procGrid").innerHTML = PROC.map(fieldHTML).join("");
+$("ovenGrid").innerHTML = OVEN.map(fieldHTML).join("");
+$("resGrid").innerHTML = RES.map(fieldHTML).join("");
+$("scales").innerHTML = SCALES.map(s=>`<div class="scale"><div class="top"><label for="${s[0]}" style="font-size:16px;color:inherit">${s[1]}</label><span class="val" id="${s[0]}V">5</span></div><input id="${s[0]}" type="range" min="1" max="10" step="1" value="5"><small>${s[2]}</small></div>`).join("");
+
+// ---- storage: claude db if available, else this browser only ----
+let db = null, assets = null, bakes = [], editingId = null, photos = [], uploading = 0;
+const LS = "kisBakes";
+const lsLoad = () => {try{return JSON.parse(localStorage.getItem(LS)||"[]")}catch{return[]}};
+const lsSave = () => {try{localStorage.setItem(LS,JSON.stringify(bakes))}catch{}};
+async function saveBake(b){
+  if(db){await db.doc("bakes/"+b.id).set(b)} else {bakes=bakes.filter(x=>x.id!==b.id).concat(b);lsSave();render()}
+}
+async function deleteBake(id){
+  const b=bakes.find(x=>x.id===id);
+  if(assets&&b?.photos?.length){for(const p of b.photos){if(typeof p==="string"&&!bakes.some(x=>x.id!==id&&x.photos?.includes(p)))try{await assets.delete(p)}catch{}}}
+  if(db){await db.doc("bakes/"+id).delete()} else {bakes=bakes.filter(x=>x.id!==id);lsSave();render()}
+}
+const sorted = () => [...bakes].sort((a,b)=>(a.date+a.id).localeCompare(b.date+b.id));
+const last = () => {const s=sorted();return s[s.length-1]};
+
+// ---- form read/write ----
+function readForm(){
+  const b={date:$("date").value||today(),doughTemp:num($("doughTemp").value),notes:$("notes").value.trim()};
+  NUMS.forEach(f=>b[f[0]]=num($(f[0]).value));
+  SCALES.forEach(s=>b[s[0]]=+$(s[0]).value);
+  return b;
+}
+function fillForm(src,keepResults){
+  $("date").value = keepResults? (src.date||today()) : today();
+  $("doughTemp").value = src.doughTemp ?? "";
+  NUMS.forEach(f=>{const v=src[f[0]];$(f[0]).value = (RES.includes(f)&&!keepResults)?"":(v ?? f[3])});
+  SCALES.forEach(s=>{$(s[0]).value = keepResults?(src[s[0]]||5):5});
+  $("notes").value = keepResults?(src.notes||""):"";
+  photos = keepResults&&Array.isArray(src.photos)?src.photos.slice():[];
+  drawFormThumbs();
+  update();
+}
+const defaults = () => Object.fromEntries([...NUMS].map(f=>[f[0],f[3]]));
+
+// ---- live calculations & change highlighting ----
+function update(){
+  SCALES.forEach(s=>$(s[0]+"V").textContent=$(s[0]).value);
+  const b=readForm();
+  const flour=b.flour||0, total=(b.flour||0)+(b.water||0)+(b.starter||0)+(b.salt||0)+(b.vwg||0);
+  // starter assumed 100% hydration: half flour, half water
+  const tf=flour+(b.starter||0)/2, tw=(b.water||0)+(b.starter||0)/2;
+  $("ratios").innerHTML = flour? `Hydration <b>${(tw/tf*100).toFixed(1)}%</b> · Starter <b>${((b.starter||0)/flour*100).toFixed(0)}%</b> · Salt <b>${((b.salt||0)/flour*100).toFixed(1)}%</b> · Dough <b>${total} g</b><div class="hint">Hydration counts the starter as half flour, half water (100% starter).</div>`:"";
+  const t=b.doughTemp;
+  $("bulkHint").textContent = t? `Recipe guide: at ${t}°F you'd pre-shape about ${fmtH(6 - (t-73)*20/60)} after starting the autolyse (6 h at 73°F, ±20 min per degree).` : "Add your dough temp to see the recipe's suggested timing (6 h from autolyse at 73°F, about 20 min less per degree warmer).";
+  const ot=(b.covered||0)+(b.uncovered||0);
+  $("ovenTotal").innerHTML = ot?`Total bake <b>${ot} min</b>`+(b.weight&&total?` · Water loss <b>${((1-b.weight/total)*100).toFixed(1)}%</b>`:""):"";
+  const prev = editingId ? sorted().filter(x=>x.id!==editingId && (x.date+x.id)<( (bakes.find(z=>z.id===editingId)||{}).date+editingId)).pop() : last();
+  TRACK.forEach(k=>{const L=$("L_"+k)||$(k).parentElement;L.classList.toggle("changed",!!prev&&prev[k]!=null&&b[k]!=null&&prev[k]!==b[k])});
+}
+const fmtH = h => {const m=Math.round(h*60);return Math.floor(m/60)+" h "+String(m%60).padStart(2,"0")+" min"};
+document.addEventListener("input",e=>{if($("viewNew").contains(e.target))update()});
+
+// ---- photos (saved to Google Drive; older bakes may hold Claude-stored photos) ----
+// photo entry: {drive:"<file id>", thumb:"data:image/jpeg;base64,...", name} or an older asset id string
+const photoUrl = id => "/_blob/"+encodeURIComponent(id);
+const isThumb = t => typeof t==="string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(t);
+function thumbHTML(p,i,rm){
+  const alt=`Bread photo ${i+1}`;
+  const img = typeof p==="string"
+    ? `<img loading="lazy" src="${esc(photoUrl(p))}" data-full="${esc(photoUrl(p))}" alt="${alt}">`
+    : `<img src="${isThumb(p.thumb)?p.thumb:""}" data-drive="${esc(p.drive)}" alt="${alt}">`;
+  return `<figure>${img}${rm?`<button type="button" data-rm="${i}" aria-label="Remove photo">×</button>`:""}</figure>`;
+}
+function drawFormThumbs(){
+  $("formThumbs").innerHTML = photos.map((p,i)=>thumbHTML(p,i,true)).join("")
+    + (uploading?`<figure class="busy">Saving to Drive…</figure>`:"");
+}
+// shrink a photo so its longest side is at most `max` px, as JPEG
+function shrink(file,max,q){
+  return new Promise((res,rej)=>{
+    const u=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+      const c=document.createElement("canvas");c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
+      c.toBlob(b=>b?res(b):rej(new Error("couldn't read photo")),"image/jpeg",q)};
+    img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("couldn't read photo"))};
+    img.src=u;
+  });
+}
+const toDataURL = blob => new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(blob)});
+
+// Google Drive via the connector
+let mcp=null, drv={root:null,days:{}};
+const GD="Google Drive";
+function driveErr(err){
+  switch(err?.code){
+    case "needs_reauth": return "Google Drive needs you to sign in again. Reconnect it in Claude's settings under Connectors.";
+    case "server_not_connected": case "server_not_found": return "Google Drive isn't connected to your Claude account. Connect it in Claude's settings under Connectors.";
+    case "consent_required": case "not_granted": case "approval_required": case "cancelled": return "The app needs your OK to use Google Drive. Tap the photo button again and choose Allow.";
+    case "rate_limited": case "server_unavailable": case "upstream_error": return "Google Drive didn't answer. Try again in a moment.";
+    case "blocked_by_policy": return "Your Claude account's settings don't allow this app to use Google Drive.";
+    default: return "Google Drive problem: "+(err?.message||err);
+  }
+}
+const idOf = r => { const p=r?.payload; if(p&&typeof p==="object"&&p.id) return p.id;
+  for(const c of r?.content||[]) if(c.type==="text") try{const j=JSON.parse(c.text);if(j.id)return j.id}catch{}
+  throw new Error("Drive didn't return a file id"); };
+const firstOf = r => { const p=r?.payload; const f=(p&&p.files)||[]; if(f[0]?.id) return f[0].id;
+  for(const c of r?.content||[]) if(c.type==="text") try{const j=JSON.parse(c.text);if(j.files?.[0]?.id)return j.files[0].id}catch{}
+  return null; };
+const q1 = s => String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
+async function saveDrv(){ if(db) try{await db.doc("settings/drive").set(drv)}catch{} }
+async function folder(title,parent){
+  const fq=`title = '${q1(title)}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`+(parent?` and parentId = '${q1(parent)}'`:` and parentId = 'root'`);
+  const found=firstOf(await mcp.callTool(GD,"search_files",{query:fq,excludeContentSnippets:true,pageSize:1}));
+  if(found) return found;
+  const args={title,contentMimeType:"application/vnd.google-apps.folder",mimeType:"application/vnd.google-apps.folder"};
+  if(parent) args.parentId=parent;
+  return idOf(await mcp.callTool(GD,"create_file",args));
+}
+async function dayFolder(date){
+  if(!drv.root){drv.root=await folder("Sourdough bakes",null);await saveDrv()}
+  if(!drv.days?.[date]){drv.days={...(drv.days||{}),[date]:await folder(date,drv.root)};await saveDrv()}
+  return drv.days[date];
+}
+async function uploadToDrive(file,date){
+  let big; try{big=await shrink(file,1600,0.85)}catch{big=file}
+  let thumb=""; try{thumb=await toDataURL(await shrink(file,240,0.7))}catch{}
+  const b64=(await toDataURL(big)).split(",")[1];
+  const d=new Date(), name=`${date} bake ${String(d.getHours()).padStart(2,"0")}${String(d.getMinutes()).padStart(2,"0")}${String(d.getSeconds()).padStart(2,"0")}.jpg`;
+  let parent;
+  try{parent=await dayFolder(date)}
+  catch(err){ if(drv.root&&err?.code==="tool_error"){drv={root:null,days:{}};parent=await dayFolder(date)} else throw err } // folder deleted: make it again
+  const id=idOf(await mcp.callTool(GD,"create_file",{title:name,base64Content:b64,contentMimeType:"image/jpeg",parentId:parent,disableConversionToGoogleType:true}));
+  return {drive:id,thumb:isThumb(thumb)?thumb:"",name};
+}
+const fullCache={};
+async function driveImageURL(id){
+  if(fullCache[id]) return fullCache[id];
+  const r=await mcp.callTool(GD,"download_file_content",{fileId:id});
+  let data=null,type="image/jpeg";
+  for(const c of r?.content||[]){
+    if(c.type==="image"&&c.data){data=c.data;type=c.mimeType||type;break}
+    if(c.type==="resource"&&c.resource?.blob){data=c.resource.blob;type=c.resource.mimeType||type;break}
+  }
+  if(!data){const p=r?.payload;data=p?.content||p?.base64Content||p?.data||null;if(p?.mimeType)type=p.mimeType}
+  if(!data) throw new Error("Drive sent no picture");
+  const bin=atob(data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+  return fullCache[id]=URL.createObjectURL(new Blob([u8],{type}));
+}
+async function addFiles(list){
+  const date=$("date").value||today();
+  for(const f of list){
+    if(!f.type.startsWith("image/"))continue;
+    uploading++;drawFormThumbs();
+    try{photos.push(await uploadToDrive(f,date));$("msg").textContent="Photo saved to Google Drive (Sourdough bakes › "+date+"). Remember to save the bake."}
+    catch(err){$("msg").textContent=driveErr(err)}
+    finally{uploading--;drawFormThumbs()}
+  }
+}
+["camIn","galIn"].forEach(id=>$(id).addEventListener("change",e=>{const fs=[...e.target.files];e.target.value="";if(mcp)addFiles(fs)}));
+$("formThumbs").addEventListener("click",e=>{const rm=e.target.closest("button[data-rm]");if(rm){photos.splice(+rm.dataset.rm,1);drawFormThumbs();return}});
+document.addEventListener("click",async e=>{
+  const im=e.target.closest("img[data-full],img[data-drive]");if(!im)return;
+  const v=$("viewerImg");$("viewerLink").hidden=true;$("viewerNote").textContent="";
+  $("viewer").hidden=false;$("viewerClose").focus();
+  if(im.dataset.full){v.src=im.dataset.full;return}
+  const id=im.dataset.drive;
+  v.src=im.getAttribute("src")||"";
+  $("viewerLink").href="https://drive.google.com/file/d/"+encodeURIComponent(id)+"/view";$("viewerLink").hidden=false;
+  if(!mcp){$("viewerNote").textContent="Open it in Google Drive to see it full size.";return}
+  $("viewerNote").textContent="Loading full size from Google Drive…";
+  try{const u=await driveImageURL(id);if(!$("viewer").hidden&&$("viewerLink").href.includes(encodeURIComponent(id))){v.src=u;$("viewerNote").textContent=""}}
+  catch(err){$("viewerNote").textContent=driveErr(err)}
+});
+$("viewerClose").onclick=()=>{$("viewer").hidden=true;$("viewerImg").removeAttribute("src")};
+$("viewer").addEventListener("click",e=>{if(e.target.id==="viewer")$("viewerClose").click()});
+
+// ---- save / reset ----
+$("save").addEventListener("click",async()=>{
+  const b=readForm();
+  b.id = editingId || String(Date.now());
+  const old = bakes.find(x=>x.id===b.id);
+  b.created = old?.created || new Date().toISOString();
+  b.photos = photos.slice();
+  if(uploading){$("msg").textContent="Wait for the photo to finish uploading.";return}
+  $("save").disabled=true;
+  try{await saveBake(b);$("msg").textContent=(editingId?"Bake updated":"Bake saved")+" — "+fmtDate(b.date)+".";editingId=null;$("editNote").hidden=true;$("save").textContent="Save bake";showTab("hist")}
+  catch(err){$("msg").textContent="Couldn't save: "+(err?.message||err)}
+  finally{$("save").disabled=false}
+});
+$("reset").addEventListener("click",()=>{editingId=null;$("editNote").hidden=true;$("save").textContent="Save bake";fillForm(last()||defaults(),false);$("msg").textContent=last()?"Settings copied from your last bake. Changed fields turn gold.":"Using the KIS recipe defaults."});
+
+// ---- tabs ----
+function showTab(t){
+  $("viewNew").hidden=t!=="new";$("viewHist").hidden=t!=="hist";$("viewTimer").hidden=t!=="timer";
+  $("tabNew").setAttribute("aria-pressed",t==="new");$("tabHist").setAttribute("aria-pressed",t==="hist");$("tabTimer").setAttribute("aria-pressed",t==="timer");
+  if(t==="timer")drawTimer();
+  scrollTo({top:0});
+}
+$("tabNew").onclick=()=>showTab("new");$("tabTimer").onclick=()=>showTab("timer");$("tabHist").onclick=()=>showTab("hist");
+
+// ---- history ----
+const overall = b => ((b.crust+b.crumb+b.taste)/3);
+function diffChips(b,prev){
+  if(!prev) return `<span>First bake</span>`;
+  const ch=TRACK.filter(k=>prev[k]!=null&&b[k]!=null&&prev[k]!==b[k]).map(k=>`${esc(LABEL[k])}: ${esc(prev[k])} → ${esc(b[k])} ${esc(UNIT[k])}`);
+  return ch.length?ch.map(c=>`<span>${c}</span>`).join(""):`<span>Same settings as previous bake</span>`;
+}
+function render(){
+  const s=sorted();
+  $("empty").hidden=s.length>0;
+  $("tag").textContent = s.length? `${s.length} bake${s.length>1?"s":""} logged. Tweak one thing at a time.` : "Record today's bake, score it, tweak one thing next time.";
+  if(!s.length){$("best").hidden=true;$("chart").parentElement.hidden=true;$("list").innerHTML="";return}
+  $("best").hidden=false;$("chart").parentElement.hidden=false;
+  const best=s.reduce((a,b)=>overall(b)>=overall(a)?b:a);
+  $("best").innerHTML=`<h2>Best so far: ${overall(best).toFixed(1)} / 10</h2><p>${esc(fmtDate(best.date))} · bulk ${esc(best.bulk)} h · bake ${esc(best.bakeTemp)}°F · ${esc(best.covered)} + ${esc(best.uncovered)} min · crust ${best.crust}, crumb ${best.crumb}, taste ${best.taste}</p>`;
+  $("chart").innerHTML=s.map(b=>`<div style="height:${overall(b)*10}%" title="${esc(fmtDate(b.date))}"><span>${overall(b).toFixed(1)}</span></div>`).join("");
+  $("list").innerHTML=s.map((b,i)=>({b,prev:s[i-1]})).reverse().map(({b,prev})=>`
+   <article class="bake">
+    <div class="head"><h3>${esc(fmtDate(b.date))}</h3><span class="score">${overall(b).toFixed(1)}</span></div>
+    <div class="chips">${diffChips(b,prev)}</div>
+    <dl>
+     <div><dt>Crust · Crumb · Taste</dt><dd>${b.crust} · ${b.crumb} · ${b.taste}</dd></div>
+     <div><dt>Final weight</dt><dd>${b.weight!=null?esc(b.weight)+" g":"—"}</dd></div>
+     <div><dt>Dough temp</dt><dd>${b.doughTemp!=null?esc(b.doughTemp)+"°F":"—"}</dd></div>
+     <div><dt>Autolyse · Coil fold</dt><dd>${esc(b.autolyse)} · ${esc(b.coilFold)} min</dd></div>
+     <div><dt>Mix (P2 + P4)</dt><dd>${esc(b.mixLow)} + ${esc(b.mixHigh)} min</dd></div>
+     <div><dt>Bulk · Cold proof</dt><dd>${esc(b.bulk)} · ${esc(b.coldProof)} h</dd></div>
+     <div><dt>Oven</dt><dd>${esc(b.preheat)} → ${esc(b.bakeTemp)}°F</dd></div>
+     <div><dt>Covered + uncovered</dt><dd>${esc(b.covered)} + ${esc(b.uncovered)} min</dd></div>
+     <div><dt>Flour/Water/Starter/Salt/VWG</dt><dd>${[b.flour,b.water,b.starter,b.salt,b.vwg].map(esc).join("/")}</dd></div>
+    </dl>
+    ${b.photos?.length?`<div class="thumbs" style="margin:8px 0">${b.photos.map((p,i)=>thumbHTML(p,i,false)).join("")}</div>`:""}
+    ${b.notes?`<p style="margin:6px 0">${esc(b.notes)}</p>`:""}
+    <div class="row">
+     <button class="ghost" data-act="again" data-id="${esc(b.id)}">Bake again with these</button>
+     <button class="ghost" data-act="edit" data-id="${esc(b.id)}">Edit</button>
+     <button class="danger" data-act="del" data-id="${esc(b.id)}">Delete</button>
+    </div>
+   </article>`).join("");
+  if(!$("viewNew").hidden) update();
+}
+let pendingDel=null;
+$("list").addEventListener("click",e=>{
+  const btn=e.target.closest("button[data-act]");if(!btn)return;
+  const b=bakes.find(x=>x.id===btn.dataset.id);if(!b)return;
+  if(btn.dataset.act==="again"){editingId=null;$("editNote").hidden=true;$("save").textContent="Save bake";fillForm(b,false);$("msg").textContent="Settings copied from "+fmtDate(b.date)+".";showTab("new")}
+  if(btn.dataset.act==="edit"){editingId=b.id;fillForm(b,true);$("editNote").hidden=false;$("editNote").textContent="Editing the bake from "+fmtDate(b.date)+".";$("save").textContent="Update bake";$("msg").textContent="";showTab("new")}
+  if(btn.dataset.act==="del"){pendingDel=b.id;$("confirmText").textContent="Delete the bake from "+fmtDate(b.date)+"? This can't be undone. Its photos stay in your Google Drive.";$("cYes").textContent="Delete";$("confirmBox").hidden=false;$("cNo").focus()}
+});
+let confirmFn=null;
+function ask(text,yes,fn){confirmFn=fn;$("confirmText").textContent=text;$("cYes").textContent=yes;$("confirmBox").hidden=false;$("cNo").focus()}
+$("cNo").onclick=()=>{$("confirmBox").hidden=true;pendingDel=null;confirmFn=null};
+$("cYes").onclick=async()=>{$("confirmBox").hidden=true;if(confirmFn){const f=confirmFn;confirmFn=null;f();return}if(pendingDel){try{await deleteBake(pendingDel)}catch(err){$("msg").textContent="Couldn't delete: "+(err?.message||err)}}pendingDel=null};
+
+// ---- bake-day timer ----
+// tm = {settings, i (current step), stepStart (ms), extra (ms added), log:[ms per finished step], acked (step that was silenced), done, updated}
+let tm=null,actx=null,ringing=false,ringIv=null,wake=null;
+const TMK="kisTimer";
+const H=x=>Math.max(0,Math.round(x));
+function stepsFor(s){
+  return [
+   {k:"autolyse",name:"Autolyse",min:s.autolyse,todo:"Mix starter and water, add the flour and mix until there are no dry bits. Sprinkle the salt on top and cover with a towel."},
+   {k:"mixLow",name:"Mix on power 2",min:s.mixLow,todo:"Mix on low speed (power 2)."},
+   {k:"mixHigh",name:"Mix on power 4",min:s.mixHigh,todo:"Mix on medium-high speed (power 4)."},
+   {k:"rest",name:"Rest, then gluten window",min:5,todo:"Let the dough rest, then pull a gluten window. Move it to the Pyrex dish and cover."},
+   {k:"coilFold",name:"Wait to coil fold",min:s.coilFold,todo:"The dough is resting in the covered dish. When the time's up, do your coil folds."},
+   {k:"bulk",name:"Bulk fermentation",min:H((s.bulk||0)*60-(s.coilFold||0)),todo:`Coil folds done. Cover and let it ferment. This is the rest of your ${s.bulk} h bulk, counted from the end of mixing.`},
+   {k:"bench",name:"Pre-shape & bench rest",min:15,todo:"Turn the dough out, pre-shape it into a ball and cover with a damp cloth."},
+   {k:"proofRT",name:"Shape & room-temp proof",min:15,todo:"Shape the loaf, put it in the linen-lined banneton and cover it."},
+   {k:"coldProof",name:"Cold proof in fridge",min:H((s.coldProof||0)*60-60),todo:"Banneton in the fridge. When this ends, start preheating (the last hour of the cold proof)."},
+   {k:"preheat",name:`Preheat pan at ${s.preheat}°F`,min:60,todo:`Oven and pan on at ${s.preheat}°F. The dough stays in the fridge.`},
+   {k:"covered",name:"Bake covered",min:s.covered,todo:`Turn the dough into the hot pan, score it, add an ice cube, put the lid on. Turn the oven down to ${s.bakeTemp}°F.`},
+   {k:"uncovered",name:"Bake uncovered",min:s.uncovered,todo:"Take the lid off and keep baking."},
+   {k:"cool",name:"Cool on a rack",min:30,todo:"Loaf on a wire rack. Weigh it for your log, then cut and taste."}
+  ].map(x=>({...x,min:Math.max(0,+x.min||0)}));
+}
+const clockAt = ms => new Date(ms).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+const dayClock = ms => {const d=new Date(ms),n=new Date();return (d.toDateString()===n.toDateString()?"":d.toLocaleDateString(undefined,{weekday:"short"})+" ")+clockAt(ms)};
+const durTxt = m => m>=60?(Math.floor(m/60)+" h"+(m%60?" "+Math.round(m%60)+" min":"")):Math.round(m)+" min";
+const hms = ms => {const t=Math.floor(Math.abs(ms)/1000),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")};
+
+function tmSave(){
+  if(tm)tm.updated=Date.now();
+  try{tm?localStorage.setItem(TMK,JSON.stringify(tm)):localStorage.removeItem(TMK)}catch{}
+  if(db)db.doc("timer/current").set(tm||{cleared:true,updated:Date.now()}).catch(()=>{});
+  drawTimer();
+}
+function tmAdopt(t){
+  if(!t||typeof t!=="object")return;
+  if(tm&&(t.updated||0)<=(tm.updated||0))return;
+  tm=t.cleared?null:t;
+  try{tm?localStorage.setItem(TMK,JSON.stringify(tm)):localStorage.removeItem(TMK)}catch{}
+  drawTimer();
+}
+try{tm=JSON.parse(localStorage.getItem(TMK)||"null")}catch{tm=null}
+
+function curInfo(){
+  const st=stepsFor(tm.settings),step=st[tm.i];
+  const end=tm.stepStart+step.min*60000+(tm.extra||0);
+  return {st,step,end,left:end-Date.now()};
+}
+function planRows(st,startMs,fromI,log){
+  let t=startMs;
+  return st.map((x,i)=>{
+    if(log&&i<fromI)return `<li class="done"><span class="t">${esc(x.name)}</span><span class="c">${durTxt(log[i]/60000)}</span><span class="d">Done</span></li>`;
+    const at=t;t+=x.min*60000+(i===fromI&&tm&&!tm.done?(tm.extra||0):0);
+    return `<li class="${log&&i===fromI?"cur":""}"><span class="t">${esc(x.name)}</span><span class="c">${esc(dayClock(at))}</span><span class="d">${durTxt(x.min)}</span></li>`;
+  }).join("");
+}
+function drawTimer(){
+  if($("viewTimer").hidden&&!ringing)return;
+  $("tmTools").hidden=!tm||tm.done;
+  if(!tm){
+    const s=readForm(),st=stepsFor(s),total=st.reduce((a,x)=>a+x.min,0);
+    $("tmMain").innerHTML=`<div class="now"><div class="stepNo">Ready when you are</div><h2>Start bake day</h2><p class="todo">Uses the settings on your New bake tab: autolyse ${esc(s.autolyse)} min, bulk ${esc(s.bulk)} h, cold proof ${esc(s.coldProof)} h, bake ${esc(s.covered)} + ${esc(s.uncovered)} min. About ${durTxt(total)} from start to cutting.</p><div class="row"><button class="primary" id="tmStart">Start: autolyse now</button></div></div>`;
+    $("planTitle").textContent="Plan if you start now";
+    $("plan").innerHTML=planRows(st,Date.now(),0,null);
+    $("tmStart").onclick=()=>{unlockAudio();tm={settings:readForm(),i:0,stepStart:Date.now(),extra:0,log:[],acked:-1,done:false};tmSave()};
+    document.title="Sourdough bake log";
+    return;
+  }
+  if(tm.done){
+    $("tmMain").innerHTML=`<div class="now"><div class="stepNo">All steps finished</div><h2>Bake day done</h2><p class="todo">Copy today's settings and the real times into a new log entry, then add the weight, scores and photos.</p><div class="row"><button class="primary" id="tmLog">Log this bake</button><button id="tmClear">Clear timer</button></div></div>`;
+    $("planTitle").textContent="How long each step took";
+    $("plan").innerHTML=planRows(stepsFor(tm.settings),0,99,tm.log);
+    $("tmLog").onclick=logFromTimer;
+    $("tmClear").onclick=()=>{tm=null;tmSave()};
+    document.title="Sourdough bake log";
+    return;
+  }
+  const {st,step,end,left}=curInfo();
+  const over=left<0;
+  $("tmMain").innerHTML=`<div class="now${over&&tm.acked!==tm.i?" ring":""}" id="nowCard">
+    <div class="stepNo">Step ${tm.i+1} of ${st.length}</div>
+    <h2>${esc(step.name)}</h2>
+    <div class="clock" id="tmClock">${over?"+":""}${hms(left)}</div>
+    <div class="ends" id="tmEnds">${over?"Time's up — ":"Ends at "}${esc(dayClock(end))}</div>
+    <p class="todo">${esc(step.todo)}</p>
+    <div class="row">
+      <button class="primary" id="tmNext">${tm.i<st.length-1?"Done — start "+esc(st[tm.i+1].name.toLowerCase()):"Finish bake day"}</button>
+      ${over&&tm.acked!==tm.i?`<button id="tmSilence">Stop alarm</button>`:""}
+      <button id="tmPlus">+5 min</button>
+      ${tm.i>0?`<button id="tmBack">Back a step</button>`:""}
+    </div></div>`;
+  $("planTitle").textContent="Today's schedule";
+  $("plan").innerHTML=planRows(st,tm.stepStart,tm.i,tm.log);
+  $("tmNext").onclick=()=>{unlockAudio();stopRing();tm.log[tm.i]=Date.now()-tm.stepStart;if(tm.i<st.length-1){tm.i++;tm.stepStart=Date.now();tm.extra=0}else tm.done=true;tmSave()};
+  $("tmPlus").onclick=()=>{unlockAudio();stopRing();tm.extra=(tm.extra||0)+300000;if(tm.acked===tm.i)tm.acked=-1;tmSave()};
+  if($("tmSilence"))$("tmSilence").onclick=()=>{stopRing();tm.acked=tm.i;tmSave()};
+  if($("tmBack"))$("tmBack").onclick=()=>{stopRing();tm.i--;tm.stepStart=Date.now()-(tm.log[tm.i]||0);tm.log.length=tm.i;tm.extra=0;tm.acked=-1;tmSave()};
+}
+function logFromTimer(){
+  const s={...tm.settings},L=tm.log.map(x=>(x||0)/60000),st=stepsFor(tm.settings),idx=k=>st.findIndex(x=>x.k===k);
+  // real minutes per step; a step tapped through in under a minute keeps its planned time
+  const q=(v,stp)=>Math.round(v/stp)*stp, m=k=>{const a=L[idx(k)];return a>=1?a:st[idx(k)].min};
+  s.autolyse=Math.round(m("autolyse"));s.mixLow=Math.round(m("mixLow"));s.mixHigh=Math.round(m("mixHigh"));
+  s.coilFold=Math.round(m("coilFold"));s.bulk=q((m("coilFold")+m("bulk"))/60,0.25);
+  s.coldProof=q((m("coldProof")+m("preheat"))/60,0.25);s.covered=Math.round(m("covered"));s.uncovered=Math.round(m("uncovered"));
+  s.date=today();
+  editingId=null;$("editNote").hidden=true;$("save").textContent="Save bake";
+  fillForm(s,false);
+  $("msg").textContent="Filled in from today's timer with the real times. Add the weight, scores and photos, then save.";
+  showTab("new");
+}
+$("tmCancel").onclick=()=>ask("Cancel today's bake-day timer? The times so far will be lost.","Cancel timer",()=>{stopRing();tm=null;tmSave()});
+
+// sound + vibration
+function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume()}catch{}}
+addEventListener("pointerdown",()=>{unlockAudio();$("soundNote").hidden=true},true);
+function beep(){
+  try{if(!actx||actx.state!=="running")return;const t=actx.currentTime;
+    [0,0.3,0.6].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.type="square";o.frequency.value=880;g.gain.setValueAtTime(0.0001,t+d);g.gain.exponentialRampToValueAtTime(0.3,t+d+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.22);o.connect(g).connect(actx.destination);o.start(t+d);o.stop(t+d+0.25)})}catch{}
+  try{navigator.vibrate?.([400,150,400])}catch{}
+}
+function startRing(){if(ringing)return;ringing=true;beep();ringIv=setInterval(beep,3000);if(!actx||actx.state!=="running")$("soundNote").hidden=false}
+function stopRing(){ringing=false;clearInterval(ringIv);ringIv=null}
+$("testSound").onclick=()=>{unlockAudio();setTimeout(beep,50)};
+async function getWake(){try{wake=await navigator.wakeLock.request("screen");$("wakeBtn").textContent="Screen stays on ✓";wake.addEventListener("release",()=>{$("wakeBtn").textContent="Keep screen on"})}catch{$("wakeBtn").textContent="Phone didn't allow it — keep the app open"}}
+$("wakeBtn").onclick=getWake;
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){if(wake)getWake();drawTimer()}});
+
+// tick every second
+setInterval(()=>{
+  if(!tm||tm.done){if(ringing)stopRing();return}
+  const {step,end,left}=curInfo();
+  if(left<=0&&tm.acked!==tm.i)startRing(); else if(ringing&&(left>0||tm.acked===tm.i))stopRing();
+  document.title=(left<0?"⏰ ":"")+hms(left)+" · "+step.name;
+  if($("viewTimer").hidden)return;
+  const c=$("tmClock");if(!c){drawTimer();return}
+  c.textContent=(left<0?"+":"")+hms(left);
+  $("tmEnds").textContent=(left<0?"Time's up — ":"Ends at ")+dayClock(end);
+  const card=$("nowCard");if(card&&(left<0&&tm.acked!==tm.i)!==card.classList.contains("ring"))drawTimer();
+},1000);
+
+// ---- start ----
+fillForm(defaults(),false);
+let started=false;
+function useLocal(reason){
+  if(db)return;bakes=lsLoad();$("status").textContent=reason;render();
+  if(!started){started=true;if(last())fillForm(last(),false)}
+}
+const timer=setTimeout(()=>{useLocal("Saving on this phone only (cloud save didn't answer).")},10000);
+$("photoArea").hidden=true;$("photoOff").hidden=false;$("photoOff").textContent="Connecting to Google Drive…";
+(async()=>{
+  mcp = window.claude?.use ? await window.claude.use("mcp").catch(()=>null) : null;
+  $("photoArea").hidden=!mcp;$("photoOff").hidden=!!mcp;
+  $("photoOff").textContent="Photos save to your Google Drive, which this app can't reach right now. Open it while signed in to Claude, with Google Drive connected.";
+})();
+(async()=>{
+  const d = window.claude?.use ? await window.claude.use("db").catch(()=>null) : null;
+  if(!d){clearTimeout(timer);useLocal("Saving on this phone only.");return}
+  db=d;
+  assets = await window.claude.use("assets").catch(()=>null);
+  try{const sn=await db.doc("settings/drive").get();if(sn.exists){const v=sn.data();drv={root:v.root||null,days:{...(v.days||{})}}}}catch{}
+  try{db.doc("timer/current").onSnapshot(sn=>{if(sn.exists)tmAdopt(sn.data())},()=>{})}catch{}
+  db.collection("bakes").onSnapshot(snap=>{
+    clearTimeout(timer);
+    bakes=snap.docs.map(x=>x.data());
+    $("status").textContent="Saved to your Claude account — works on any device.";
+    if(!started&&!snap.metadata?.fromCache){started=true;if(last())fillForm(last(),false)}
+    render();
+  },err=>{clearTimeout(timer);$("status").textContent="Couldn't load bakes: "+(err?.message||err)});
+})();
+}
+</script>
+</body>
+</html>
