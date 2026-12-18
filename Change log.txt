@@ -6,6 +6,13 @@ Version numbers: V<major>.<feature>.<fix>
   - the first number changes only for a big rework
 The version shows at the bottom of the app, and each saved bake records which version saved it.
 
+V1.9.0  2026-12-18  Deep green colour scheme; light or dark follows your phone's setting.
+                    New green app icon.
+V1.8.0  2026-12-18  New colours: charcoal black with an ember-orange accent; brown tones
+                    removed. New app icon to match.
+V1.7.0  2026-12-18  New look: dark crust background with a warm amber glow, a drawn loaf at the
+                    top, elegant serif headings, pill-shaped tabs and glowing buttons.
+                    Version number moved up next to the title (tap it for the install check).
 V1.6.1  2026-12-18  Install help: an "Install Bake Log as an app" button appears when the
                     browser says the app can be installed. Tap the version number at the
                     bottom for an install check (offline part, installable, running as app).

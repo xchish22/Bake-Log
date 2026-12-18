@@ -1,6 +1,6 @@
 # Sourdough Bake Log
 
-**Version V1.6.1.** See `Change log.txt` for what changed in each version.
+**Version V1.9.0.** See `Change log.txt` for what changed in each version.
 
 A small web app for dialling in a sourdough loaf. You log each bake's settings and how it turned out, then change one setting at a time and compare.
 

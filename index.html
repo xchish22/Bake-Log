@@ -8,15 +8,22 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#4a2a14">
+<meta name="theme-color" content="#f5f7f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1210" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fbf6ee,#17110c);--card:light-dark(#fff,#231a12);--ink:light-dark(#2a1d12,#f3e9dc);--soft:light-dark(#7a6656,#b8a690);--line:light-dark(#eadfcf,#3a2c1f);--crust:#4a2a14;--gold:#e3a336;--chg:light-dark(#fff1d6,#4a3414)}
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f7f3,#0d1210);--card:light-dark(#ffffff,#151c18);--card2:light-dark(#eef2ed,#1c2520);
+--ink:light-dark(#14201a,#eef3ef);--soft:light-dark(#5a6a61,#9aaba1);--line:light-dark(#dbe3dc,#26332c);
+--field:light-dark(#fbfcfa,#0a0f0d);--fline:light-dark(#cbd6ce,#2e3c34);
+--gold:light-dark(#1f6b45,#3fa772);--amber2:light-dark(#145236,#2a8a5a);--on:light-dark(#ffffff,#06140c);
+--acc-text:light-dark(#17583a,#7fd3a5);--chg:light-dark(#e4efe7,#1b2a22);--shadow:light-dark(#14201a14,#0008);
+--crust:var(--card);--serif:"DM Serif Display",Georgia,serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Outfit,system-ui,sans-serif;line-height:1.1;margin:0}
+body{margin:0;background:var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.05;margin:0;color:var(--ink)}
 button,input,select,textarea{font:inherit;color:inherit}
 button{min-height:44px;border-radius:12px;border:0;padding:0 18px;font-weight:600;cursor:pointer}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -27,24 +34,40 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <body>
 
 <style>
-header{background:var(--crust);color:#fbeedd;padding:22px 0 18px}
-header h1{font-size:32px}
-header p{margin:6px 0 0;color:#e8cfae}
+header{background:var(--crust);color:var(--ink);padding:22px 0 18px}
+header h1{font-size:clamp(22px,7vw,32px);display:flex;align-items:center;gap:8px;white-space:nowrap}
+#appVer{flex:none;min-height:32px;padding:0 10px;border-radius:999px;background:#ffffff26;color:var(--ink);font:600 14px/1 "DM Sans",system-ui,sans-serif;letter-spacing:0}
+#diag{white-space:pre-wrap;font-size:13px;background:var(--card);color:var(--ink);border-radius:12px;padding:12px;margin:12px 0 0}
+header p{margin:6px 0 0;color:var(--soft)}
 nav{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
-nav button{background:#ffffff1f;color:#fbeedd}
-nav button[aria-pressed=true]{background:var(--gold);color:#2a1606}
-#status{font-size:13px;color:#e8cfae;margin-top:10px}
+nav button{background:#ffffff1f;color:var(--ink)}
+nav button[aria-pressed=true]{background:var(--gold);color:var(--on)}
+#status{font-size:13px;color:var(--soft);margin-top:10px}
 </style>
-<header><div class="wrap">
-  <h1>Sourdough bake log</h1>
-  <p id="tag">Record today's bake, score it, tweak one thing next time.</p>
+<header><svg class="loaf" viewBox="0 0 220 170" aria-hidden="true">
+  <defs>
+    <radialGradient id="lc" cx="42%" cy="30%" r="75%"><stop offset="0" stop-color="#f6c26b"/><stop offset=".5" stop-color="#cf7a32"/><stop offset=".85" stop-color="#b5651d"/><stop offset="1" stop-color="#8a4a1a"/></radialGradient>
+    <linearGradient id="lcr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe6c2"/><stop offset="1" stop-color="#e9bd7a"/></linearGradient>
+    <radialGradient id="lg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#e9bd7a" stop-opacity=".18"/><stop offset="1" stop-color="#e9bd7a" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="110" cy="88" rx="108" ry="80" fill="url(#lg)"/>
+  <ellipse cx="110" cy="148" rx="82" ry="10" fill="#000" opacity=".45"/>
+  <path d="M22 104 C22 52 62 28 110 28 C160 28 198 52 198 104 C198 132 160 146 110 146 C60 146 22 132 22 104Z" fill="url(#lc)"/>
+  <path d="M46 98 C70 56 140 46 176 74 C142 66 92 70 46 98Z" fill="url(#lcr)"/>
+  <path d="M44 96 C72 50 142 40 178 70" fill="none" stroke="#3b180a" stroke-width="4" stroke-linecap="round"/>
+  <path d="M60 120 C90 112 136 110 168 118" fill="none" stroke="#5a260d" stroke-width="2" opacity=".5"/>
+  <g fill="#fff6e8" opacity=".55"><circle cx="78" cy="46" r="1.6"/><circle cx="96" cy="38" r="1.2"/><circle cx="130" cy="40" r="1.5"/><circle cx="150" cy="50" r="1.1"/><circle cx="64" cy="62" r="1.1"/><circle cx="118" cy="34" r="1"/><circle cx="168" cy="60" r="1.3"/></g>
+</svg><div class="wrap">
+  <h1>Sourdough bake log <button id="appVer" aria-label="App version, tap for install check"></button></h1>
+  <p id="tag" class="tag">Record today's bake, score it, tweak one thing next time.</p>
   <nav>
     <button id="tabNew" aria-pressed="true">New bake</button>
     <button id="tabTimer" aria-pressed="false">Timer</button>
     <button id="tabHist" aria-pressed="false">History</button>
   </nav>
   <div id="status">Connecting to saved bakes…</div>
-  <button id="installBtn" hidden style="margin-top:12px;background:var(--gold);color:#2a1606">Install Bake Log as an app</button>
+  <pre id="diag" hidden></pre>
+  <button id="installBtn" hidden style="margin-top:12px;background:var(--gold);color:var(--on)">Install Bake Log as an app</button>
 </div></header>
 
 <style>
@@ -65,7 +88,7 @@ label.changed input{background:var(--chg);border-color:var(--gold)}
 .scale small{color:var(--soft);font-size:13px}
 input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
 .actions{display:flex;gap:10px;flex-wrap:wrap;position:sticky;bottom:0;padding:12px 0;background:var(--bg)}
-.primary{background:var(--gold);color:#2a1606;flex:1}
+.primary{background:var(--gold);color:var(--on);flex:1}
 .ghost{background:transparent;border:1px solid var(--line)}
 .danger{background:transparent;border:1px solid #c0533a;color:#c0533a}
 #msg{font-size:14px;color:var(--soft);min-height:20px}
@@ -78,7 +101,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
 #scaled tr.tot td{border-bottom:0}
 .photoBtns{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
 .photoBtns label{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;font-weight:600;color:var(--ink);cursor:pointer;border:1px solid var(--line)}
-.photoBtns label.cam{background:var(--gold);color:#2a1606;border:0}
+.photoBtns label.cam{background:var(--gold);color:var(--on);border:0}
 .photoBtns input{position:absolute;opacity:0;width:1px;height:1px}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .thumbs figure{margin:0;position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--line)}
@@ -138,9 +161,9 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
 
 <style>
 #viewHist[hidden],#viewNew[hidden],#viewTimer[hidden]{display:none}
-.best{background:var(--crust);color:#fbeedd;border-radius:16px;padding:16px;margin-bottom:14px}
+.best{background:var(--crust);color:var(--ink);border-radius:16px;padding:16px;margin-bottom:14px}
 .best h2{font-size:20px}
-.best p{margin:6px 0 0;color:#e8cfae}
+.best p{margin:6px 0 0;color:var(--soft)}
 .chart{display:flex;align-items:flex-end;gap:6px;height:120px;padding:8px 0;overflow-x:auto}
 .chart div{flex:0 0 22px;background:var(--gold);border-radius:6px 6px 0 0;position:relative}
 .chart div span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:12px;color:var(--soft)}
@@ -179,9 +202,9 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
   </section>
 </div>
 <style>
-.now{background:var(--crust);color:#fbeedd;border-radius:16px;padding:18px;margin-bottom:14px}
+.now{background:var(--crust);color:var(--ink);border-radius:16px;padding:18px;margin-bottom:14px}
 .now.ring{animation:ring 1s steps(2) infinite}
-@keyframes ring{50%{background:var(--gold);color:#2a1606}}
+@keyframes ring{50%{background:var(--gold);color:var(--on)}}
 .now .stepNo{font-size:14px;opacity:.8}
 .now h2{font-size:26px;margin:4px 0 2px}
 .clock{font-family:Outfit;font-weight:800;font-size:64px;line-height:1;margin:10px 0 4px;font-variant-numeric:tabular-nums}
@@ -189,8 +212,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
 .now .todo{margin:12px 0 0;font-size:16px}
 .now .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 .now .row button{background:#ffffff26;color:inherit}
-.now .row .primary{background:var(--gold);color:#2a1606;flex:1 1 100%}
-.now.ring .row .primary{background:#2a1606;color:#fbeedd}
+.now .row .primary{background:var(--gold);color:var(--on);flex:1 1 100%}
+.now.ring .row .primary{background:var(--on);color:var(--ink)}
 .plan{list-style:none;margin:0;padding:0}
 .plan li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .plan li:last-child{border:0}
@@ -217,10 +240,61 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
   <p class="hint">Alarms only sound while this app is open on screen. Your phone pauses it when the screen turns off. For long steps like bulk and cold proof, set a phone alarm for the "ends at" time. When you come back, the timer will have kept counting.</p>
 </div>
 </main>
+<style>
+header{background:none;color:var(--ink);padding:30px 0 10px;position:relative;overflow:hidden}
+header .wrap{position:relative}
+header .loaf{position:absolute;right:max(4px,calc(50% - 376px));top:64px;width:116px;pointer-events:none;filter:drop-shadow(0 10px 16px var(--shadow))}
+header .tag{max-width:calc(100% - 128px)!important;min-height:64px}
+@media(min-width:640px){header .loaf{width:150px;top:4px}header .tag{min-height:0}}
+header h1{font-size:clamp(28px,8.4vw,46px);gap:10px}
+#appVer{background:linear-gradient(135deg,var(--gold),var(--amber2));color:var(--on);font:800 13px/1 Manrope,system-ui,sans-serif}
+header .tag{color:var(--soft);margin:8px 0 0;max-width:30ch}
+nav{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px;margin-top:20px;flex-wrap:nowrap}
+nav button{flex:1;border-radius:999px;background:transparent;color:var(--soft);padding:0 10px}
+nav button[aria-pressed=true]{background:linear-gradient(135deg,var(--gold),var(--amber2));color:var(--on);box-shadow:0 6px 18px var(--shadow)}
+#status{color:var(--soft);margin-top:12px}
+section.card,.bake{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 10px 28px var(--shadow)}
+section.card{padding:18px}
+section.card h2{font-size:26px;margin-bottom:14px}
+label{color:var(--soft)}
+label input,label textarea{background:var(--field);border:1px solid var(--fline);border-radius:14px;color:var(--ink);transition:border-color .2s,box-shadow .2s}
+label input:focus,label textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 25%,transparent)}
+label.changed input{background:var(--chg);border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 20%,transparent)}
+.calc b,.scale .val{font-family:Manrope;font-weight:800;color:var(--acc-text)}
+input[type=range]{accent-color:var(--gold)}
+.primary{background:linear-gradient(135deg,var(--gold),var(--amber2));color:var(--on);box-shadow:0 8px 22px var(--shadow)}
+.ghost{background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.actions{background:linear-gradient(transparent,var(--bg) 35%);padding-top:22px}
+.photoBtns label{border-color:var(--line);background:var(--card)}
+.photoBtns label.cam{background:linear-gradient(135deg,var(--gold),var(--amber2));color:var(--on)}
+.thumbs figure{border-radius:14px;box-shadow:0 6px 16px var(--shadow)}
+#scaled caption{font-family:var(--serif);font-weight:400;font-size:21px;color:var(--ink)}
+#scaled td:last-child{color:var(--acc-text)}
+.best{background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:22px;box-shadow:0 10px 28px var(--shadow)}
+.best h2{color:var(--acc-text);font-size:26px}.best p{color:var(--soft)}
+.chart div{background:linear-gradient(180deg,var(--gold),var(--amber2))}
+.score{font-family:var(--serif);font-weight:400;font-size:34px;color:var(--acc-text)}
+.bake h3{font-size:22px}
+.chips span{background:var(--chg);color:var(--acc-text);border:1px solid color-mix(in srgb,var(--gold) 35%,transparent)}
+.now{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--gold);border-radius:24px;color:var(--ink);box-shadow:0 12px 32px var(--shadow)}
+.now .stepNo{color:var(--soft);opacity:1}
+.now h2{font-size:30px}
+.clock{font-family:Manrope;color:var(--acc-text)}
+.now .ends{color:var(--soft);opacity:1}
+.now .row button{background:var(--card2);color:var(--ink)}
+.now .row .primary{background:linear-gradient(135deg,var(--gold),var(--amber2));color:var(--on)}
+.now.ring{background:var(--gold);color:var(--on);border-color:var(--gold);animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(63,167,114,.55)}50%{box-shadow:0 0 0 14px rgba(63,167,114,0)}}
+.now.ring .clock,.now.ring .stepNo,.now.ring .ends,.now.ring h2,.now.ring .todo{color:var(--on)}
+.now.ring .row .primary{background:var(--ink);color:var(--bg)}
+.plan li.cur{background:var(--chg);box-shadow:inset 3px 0 0 var(--gold)}
+.banner{background:var(--chg);border-color:var(--gold)}
+#confirmBox div{background:var(--card);border:1px solid var(--line);color:var(--ink)}
+#diag{background:var(--card2);border:1px solid var(--line);color:var(--ink)}
+.danger{color:#c0533a;border-color:#c0533a}
+</style>
 <div id="viewer" role="dialog" aria-modal="true" hidden><img id="viewerImg" alt="Bread photo"><p id="viewerNote" style="color:#fff;margin:0;font-size:14px"></p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><a id="viewerLink" hidden href="#" target="_blank" rel="noopener" style="color:#fff;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #fff6;border-radius:12px;text-decoration:none;font-weight:600">Open in Google Drive</a><button class="ghost" id="viewerClose">Close</button></div></div>
 <style>#viewer{position:fixed;inset:0;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;z-index:5}#viewer[hidden]{display:none}#viewer img{max-width:100%;max-height:85vh;border-radius:8px}#viewer button{color:#fff;border-color:#fff6}</style>
-<footer style="text-align:center;color:var(--soft);font-size:13px;padding:0 16px 28px">Sourdough Bake Log <button id="appVer" style="min-height:32px;padding:0 6px;background:none;color:inherit;font-weight:400;text-decoration:underline dotted" aria-label="App version, tap for install check"></button>
-  <pre id="diag" hidden style="text-align:start;white-space:pre-wrap;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px auto;max-width:520px"></pre></footer>
 <div id="confirmBox" role="dialog" aria-modal="true" hidden><div>
   <p id="confirmText">Delete this bake?</p>
   <div style="display:flex;gap:10px"><button class="danger" id="cYes">Delete</button><button class="ghost" id="cNo">Keep</button></div>
@@ -229,7 +303,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
 <script>
 {
 const $ = id => document.getElementById(id);
-const APP_VERSION = "1.6.1";   // bump on every change: big feature → middle number, small fix → last number
+const APP_VERSION = "1.9.0";   // bump on every change: big feature → middle number, small fix → last number
 // ---- field definitions (key, label, unit, default) ----
 const ING = [["flour","Flour","g",400],["water","Water","g",250],["starter","Starter","g",80],["salt","Salt","g",9],["vwg","Vital wheat gluten","g",5]];
 const PROC = [["autolyse","Autolyse","min",30],["mixLow","Mix at power 2","min",5],["mixHigh","Mix at power 4","min",3],["coilFold","Coil fold after","min",30],["bulk","Bulk fermentation","hours",5.5],["coldProof","Cold proof (fridge)","hours",14]];
