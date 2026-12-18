@@ -1,6 +1,6 @@
 // Offline support for the installed Bake Log app.
 // Always tries the network first so updates from GitHub arrive; falls back to the saved copy when offline.
-const CACHE = "bake-log-v1.9.0";   // keep in step with APP_VERSION in index.html
+const CACHE = "bake-log-v1.10.0";   // keep in step with APP_VERSION in index.html
 const FILES = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

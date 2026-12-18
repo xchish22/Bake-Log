@@ -92,6 +92,26 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
 .ghost{background:transparent;border:1px solid var(--line)}
 .danger{background:transparent;border:1px solid #c0533a;color:#c0533a}
 #msg{font-size:14px;color:var(--soft);min-height:20px}
+.loafRow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.loafRow .lbl{font-weight:600;font-size:17px}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:48px;min-height:48px;padding:0;border-radius:14px;font-size:26px;line-height:1;background:var(--card2);color:var(--ink);border:1px solid var(--line)}
+.stepIn input{width:76px;margin:0;text-align:center;font-size:22px;font-weight:800}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#weigh h3{font-size:22px;margin:6px 0 4px}
+#weigh .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+#weigh .row span{font-size:17px}
+#weigh .row b{font-family:Manrope,system-ui,sans-serif;font-weight:800;font-size:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#weigh .tot{border-bottom:0}
+#weigh .tot b{color:var(--acc-text)}
+#recipeBox{margin-top:16px;border:1px solid var(--line);border-radius:16px;padding:0 14px;background:var(--card2)}
+#recipeBox summary{min-height:48px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;font-weight:600;list-style:none;padding:6px 0}
+#recipeBox summary::-webkit-details-marker{display:none}
+#recipeBox summary::after{content:"▾";margin-left:auto;color:var(--soft)}
+#recipeBox[open] summary::after{content:"▴"}
+#recipeBox[open]{padding-bottom:14px}
+#recipeBox .sub{font-weight:400;font-size:14px;color:var(--soft)}
+#recipeChanged{font-size:12px;font-weight:800;padding:3px 8px;border-radius:999px;background:var(--gold);color:var(--on)}
 #scaled table{width:100%;border-collapse:collapse;margin-top:14px;font-variant-numeric:tabular-nums}
 #scaled caption{text-align:start;font-family:Outfit;font-weight:800;font-size:18px;padding-bottom:6px}
 #scaled th,#scaled td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:end}
@@ -121,11 +141,21 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
   </section>
   <section class="card">
     <h2>Ingredients</h2>
-    <div class="grid" id="loafGrid" style="margin-bottom:6px"></div>
-    <p class="hint" style="margin:0 0 12px">Enter the amounts for one loaf. The app multiplies them for you.</p>
-    <div class="grid" id="ingGrid"></div>
-    <div class="calc" id="ratios"></div>
-    <div id="scaled"></div>
+    <div class="loafRow">
+      <span class="lbl">Number of loaves</span>
+      <div class="stepper">
+        <button type="button" id="loafMinus" aria-label="One loaf fewer">−</button>
+        <label id="L_loaves" class="stepIn"><span class="sr">Number of loaves</span><input id="loaves" type="number" inputmode="numeric" min="1" step="1"></label>
+        <button type="button" id="loafPlus" aria-label="One loaf more">+</button>
+      </div>
+    </div>
+    <div id="weigh"></div>
+    <details id="recipeBox">
+      <summary>Edit recipe <span class="sub">amounts for one loaf</span><span id="recipeChanged" hidden>changed</span></summary>
+      <p class="hint" style="margin-top:0">Only change these to adjust the recipe itself. The list above multiplies them by the number of loaves.</p>
+      <div class="grid" id="ingGrid"></div>
+      <div class="calc" id="ratios"></div>
+    </details>
   </section>
   <section class="card">
     <h2>Process</h2>
@@ -303,7 +333,7 @@ input[type=range]{accent-color:var(--gold)}
 <script>
 {
 const $ = id => document.getElementById(id);
-const APP_VERSION = "1.9.0";   // bump on every change: big feature → middle number, small fix → last number
+const APP_VERSION = "1.10.0";   // bump on every change: big feature → middle number, small fix → last number
 // ---- field definitions (key, label, unit, default) ----
 const ING = [["flour","Flour","g",400],["water","Water","g",250],["starter","Starter","g",80],["salt","Salt","g",9],["vwg","Vital wheat gluten","g",5]];
 const PROC = [["autolyse","Autolyse","min",30],["mixLow","Mix at power 2","min",5],["mixHigh","Mix at power 4","min",3],["coilFold","Coil fold after","min",30],["bulk","Bulk fermentation","hours",5.5],["coldProof","Cold proof (fridge)","hours",14]];
@@ -323,8 +353,8 @@ const num = v => v===""||v==null||isNaN(+v)?null:+v;
 
 // ---- build form ----
 const fieldHTML = f => `<label id="L_${f[0]}">${f[1]} <span class="unit">${f[2]}</span><input id="${f[0]}" type="number" inputmode="decimal" step="any"></label>`;
-$("loafGrid").innerHTML = LOAF.map(fieldHTML).join("");
-$("loaves").min="1";$("loaves").step="1";$("loaves").inputMode="numeric";
+const stepLoaves=d=>{const el=$("loaves");el.value=Math.max(1,Math.round(+el.value||1)+d);el.dispatchEvent(new Event("input",{bubbles:true}))};
+$("loafMinus").onclick=()=>stepLoaves(-1);$("loafPlus").onclick=()=>stepLoaves(1);
 $("ingGrid").innerHTML = ING.map(fieldHTML).join("");
 $("procGrid").innerHTML = PROC.map(fieldHTML).join("");
 $("ovenGrid").innerHTML = OVEN.map(fieldHTML).join("");
@@ -380,8 +410,12 @@ function update(){
   // starter assumed 100% hydration: half flour, half water
   const tf=flour+(b.starter||0)/2, tw=(b.water||0)+(b.starter||0)/2;
   const n = loafCount(b);
-  const rows = [...ING.map(f=>[f[1],b[f[0]]||0]),["Total dough",total]];
-  $("scaled").innerHTML = flour&&n!==1 ? `<table><caption>Weigh out for ${fmtN(n)} loaves</caption><thead><tr><th>Ingredient</th><th>1 loaf</th><th>${fmtN(n)} loaves</th></tr></thead><tbody>${rows.map(([name,v],i)=>`<tr class="${i===rows.length-1?"tot":""}"><td>${name}</td><td>${fmtN(v)} g</td><td>${fmtN(v*n)} g</td></tr>`).join("")}</tbody></table><p class="hint">Mixing a bigger batch can take a little longer to come together; your mixer's bowl size sets the limit.</p>` : "";
+  const rows = [...ING.map(f=>[f[1],(b[f[0]]||0)*n]),["Total dough",total*n]];
+  $("weigh").innerHTML = flour
+    ? `<h3>${n===1?"What to weigh":`What to weigh for ${fmtN(n)} loaves`}</h3>`
+      + rows.map(([name,v],i)=>`<div class="row${i===rows.length-1?" tot":""}"><span>${name}</span><b>${fmtN(v)} g</b></div>`).join("")
+      + (n>1?`<p class="hint">A bigger batch can take a little longer to come together in the mixer; your bowl size sets the limit.</p>`:"")
+    : `<p class="hint">Open Edit recipe below to set your amounts.</p>`;
   $("ratios").innerHTML = flour? `Hydration <b>${(tw/tf*100).toFixed(1)}%</b> · Starter <b>${((b.starter||0)/flour*100).toFixed(0)}%</b> · Salt <b>${((b.salt||0)/flour*100).toFixed(1)}%</b> · Dough <b>${total} g</b><div class="hint">Hydration counts the starter as half flour, half water (100% starter).</div>`:"";
   const t=b.doughTemp;
   $("bulkHint").textContent = t? `Recipe guide: at ${t}°F you'd pre-shape about ${fmtH(6 - (t-73)*20/60)} after starting the autolyse (6 h at 73°F, ±20 min per degree).` : "Add your dough temp to see the recipe's suggested timing (6 h from autolyse at 73°F, about 20 min less per degree warmer).";
@@ -389,6 +423,7 @@ function update(){
   $("ovenTotal").innerHTML = ot?`Total bake <b>${ot} min</b>`+(b.weight&&total?` · Water loss <b>${((1-b.weight/total)*100).toFixed(1)}%</b>`:""):"";
   const prev = editingId ? sorted().filter(x=>x.id!==editingId && (x.date+x.id)<( (bakes.find(z=>z.id===editingId)||{}).date+editingId)).pop() : last();
   TRACK.forEach(k=>{const L=$("L_"+k)||$(k).parentElement;L.classList.toggle("changed",!!prev&&sv(prev,k)!=null&&sv(b,k)!=null&&sv(prev,k)!==sv(b,k))});
+  $("recipeChanged").hidden=!ING.some(f=>$("L_"+f[0])?.classList.contains("changed"));
 }
 const sv = (b,k) => k==="loaves" ? (b ? loafCount(b) : null) : b?.[k];
 const loafCount = b => { const n=+b.loaves; return n>0 ? n : 1; };
@@ -581,7 +616,7 @@ function render(){
      <div><dt>Oven</dt><dd>${esc(b.preheat)} → ${esc(b.bakeTemp)}°F</dd></div>
      <div><dt>Covered + uncovered</dt><dd>${esc(b.covered)} + ${esc(b.uncovered)} min</dd></div>
      <div><dt>Loaves</dt><dd>${esc(loafCount(b))}</dd></div>
-     <div><dt>Flour/Water/Starter/Salt/VWG (per loaf)</dt><dd>${[b.flour,b.water,b.starter,b.salt,b.vwg].map(esc).join("/")}</dd></div>
+     <div><dt>Weighed out: flour / water / starter / salt / VWG</dt><dd>${[b.flour,b.water,b.starter,b.salt,b.vwg].map(v=>esc(fmtN((+v||0)*loafCount(b)))).join(" / ")} g</dd></div>
     </dl>
     ${b.photos?.length?`<div class="thumbs" style="margin:8px 0">${b.photos.map((p,i)=>thumbHTML(p,i,false)).join("")}</div>`:""}
     ${b.notes?`<p style="margin:6px 0">${esc(b.notes)}</p>`:""}

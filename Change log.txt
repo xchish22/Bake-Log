@@ -6,6 +6,10 @@ Version numbers: V<major>.<feature>.<fix>
   - the first number changes only for a big rework
 The version shows at the bottom of the app, and each saved bake records which version saved it.
 
+V1.10.0 2026-12-18  Simpler ingredients for beginners: choose the number of loaves with - and +,
+                    and a large "What to weigh" list shows the total amounts. The one-loaf
+                    recipe is tucked under "Edit recipe" (marked "changed" if it differs
+                    from your last bake). History shows the amounts actually weighed out.
 V1.9.0  2026-12-18  Deep green colour scheme; light or dark follows your phone's setting.
                     New green app icon.
 V1.8.0  2026-12-18  New colours: charcoal black with an ember-orange accent; brown tones
