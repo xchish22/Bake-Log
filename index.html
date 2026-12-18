@@ -68,6 +68,13 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
 .ghost{background:transparent;border:1px solid var(--line)}
 .danger{background:transparent;border:1px solid #c0533a;color:#c0533a}
 #msg{font-size:14px;color:var(--soft);min-height:20px}
+#scaled table{width:100%;border-collapse:collapse;margin-top:14px;font-variant-numeric:tabular-nums}
+#scaled caption{text-align:start;font-family:Outfit;font-weight:800;font-size:18px;padding-bottom:6px}
+#scaled th,#scaled td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:end}
+#scaled th:first-child,#scaled td:first-child{text-align:start}
+#scaled thead th{font-size:13px;color:var(--soft);font-weight:600}
+#scaled td:last-child{font-weight:800;font-size:18px;color:var(--ink)}
+#scaled tr.tot td{border-bottom:0}
 .photoBtns{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
 .photoBtns label{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;font-weight:600;color:var(--ink);cursor:pointer;border:1px solid var(--line)}
 .photoBtns label.cam{background:var(--gold);color:#2a1606;border:0}
@@ -90,8 +97,11 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
   </section>
   <section class="card">
     <h2>Ingredients</h2>
+    <div class="grid" id="loafGrid" style="margin-bottom:6px"></div>
+    <p class="hint" style="margin:0 0 12px">Enter the amounts for one loaf. The app multiplies them for you.</p>
     <div class="grid" id="ingGrid"></div>
     <div class="calc" id="ratios"></div>
+    <div id="scaled"></div>
   </section>
   <section class="card">
     <h2>Process</h2>
@@ -157,6 +167,15 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
   </section>
   <p id="empty" hidden>No bakes saved yet. Save your first one on the New bake tab.</p>
   <div id="list"></div>
+  <section class="card" id="backup" hidden>
+    <h2>Back up your bakes</h2>
+    <p class="hint" style="margin-top:0">This app keeps your bakes and photos on this phone. Save a backup file now and then (for example to Google Drive or your computer), so you can restore them on a new phone or after clearing the browser.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="primary" id="bkSave" style="flex:0 1 auto">Save backup file</button>
+      <label class="ghost" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:12px;font-weight:600;color:var(--ink);cursor:pointer">Restore from backup<input id="bkIn" type="file" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+    </div>
+    <p class="hint" id="bkMsg"></p>
+  </section>
 </div>
 <style>
 .now{background:var(--crust);color:#fbeedd;border-radius:16px;padding:18px;margin-bottom:14px}
@@ -199,6 +218,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
 </main>
 <div id="viewer" role="dialog" aria-modal="true" hidden><img id="viewerImg" alt="Bread photo"><p id="viewerNote" style="color:#fff;margin:0;font-size:14px"></p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><a id="viewerLink" hidden href="#" target="_blank" rel="noopener" style="color:#fff;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #fff6;border-radius:12px;text-decoration:none;font-weight:600">Open in Google Drive</a><button class="ghost" id="viewerClose">Close</button></div></div>
 <style>#viewer{position:fixed;inset:0;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;z-index:5}#viewer[hidden]{display:none}#viewer img{max-width:100%;max-height:85vh;border-radius:8px}#viewer button{color:#fff;border-color:#fff6}</style>
+<footer style="text-align:center;color:var(--soft);font-size:13px;padding:0 16px 28px">Sourdough Bake Log <span id="appVer"></span></footer>
 <div id="confirmBox" role="dialog" aria-modal="true" hidden><div>
   <p id="confirmText">Delete this bake?</p>
   <div style="display:flex;gap:10px"><button class="danger" id="cYes">Delete</button><button class="ghost" id="cNo">Keep</button></div>
@@ -207,16 +227,18 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
 <script>
 {
 const $ = id => document.getElementById(id);
+const APP_VERSION = "1.6.0";   // bump on every change: big feature → middle number, small fix → last number
 // ---- field definitions (key, label, unit, default) ----
 const ING = [["flour","Flour","g",400],["water","Water","g",250],["starter","Starter","g",80],["salt","Salt","g",9],["vwg","Vital wheat gluten","g",5]];
 const PROC = [["autolyse","Autolyse","min",30],["mixLow","Mix at power 2","min",5],["mixHigh","Mix at power 4","min",3],["coilFold","Coil fold after","min",30],["bulk","Bulk fermentation","hours",5.5],["coldProof","Cold proof (fridge)","hours",14]];
 const OVEN = [["preheat","Preheat pan","°F",500],["bakeTemp","Bake temp","°F",435],["covered","Covered","min",15],["uncovered","Uncovered","min",28]];
-const RES = [["weight","Final weight (baked)","g",""]];
+const RES = [["weight","Final weight per loaf (baked)","g",""]];
+const LOAF = [["loaves","Number of loaves","",1]];
 const SCALES = [["crust","Crust colour","1 pale · 10 very dark"],["crumb","Cut crumb","1 dense · 10 open & even"],["taste","Taste","1 bland · 10 superb"]];
-const NUMS = [...ING,...PROC,...OVEN,...RES];
+const NUMS = [...LOAF,...ING,...PROC,...OVEN,...RES];
 const LABEL = Object.fromEntries([...NUMS.map(f=>[f[0],f[1]]),...SCALES.map(s=>[s[0],s[1]]),["doughTemp","Dough temp"]]);
 const UNIT = Object.fromEntries([...NUMS.map(f=>[f[0],f[2]]),["doughTemp","°F"]]);
-const TRACK = ["doughTemp",...ING,...PROC,...OVEN].map(f=>Array.isArray(f)?f[0]:f); // settings compared between bakes
+const TRACK = ["doughTemp",...LOAF,...ING,...PROC,...OVEN].map(f=>Array.isArray(f)?f[0]:f); // settings compared between bakes
 
 const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => {const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
@@ -225,6 +247,8 @@ const num = v => v===""||v==null||isNaN(+v)?null:+v;
 
 // ---- build form ----
 const fieldHTML = f => `<label id="L_${f[0]}">${f[1]} <span class="unit">${f[2]}</span><input id="${f[0]}" type="number" inputmode="decimal" step="any"></label>`;
+$("loafGrid").innerHTML = LOAF.map(fieldHTML).join("");
+$("loaves").min="1";$("loaves").step="1";$("loaves").inputMode="numeric";
 $("ingGrid").innerHTML = ING.map(fieldHTML).join("");
 $("procGrid").innerHTML = PROC.map(fieldHTML).join("");
 $("ovenGrid").innerHTML = OVEN.map(fieldHTML).join("");
@@ -234,6 +258,11 @@ $("scales").innerHTML = SCALES.map(s=>`<div class="scale"><div class="top"><labe
 // ---- storage: claude db if available, else this browser only ----
 let db = null, assets = null, bakes = [], editingId = null, photos = [], uploading = 0;
 const LS = "kisBakes";
+const IN_CLAUDE = !!window.claude?.use;   // false when installed from GitHub
+// photos kept on this device (IndexedDB) for the standalone app
+const idb = (()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open("bakeLogPhotos",1);r.onupgradeneeded=()=>r.result.createObjectStore("photos");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+  const tx=(mode,fn)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction("photos",mode),st=t.objectStore("photos"),r=fn(st);t.oncomplete=()=>res(r?.result);t.onerror=()=>rej(t.error)}));
+  return {put:(k,v)=>tx("readwrite",st=>st.put(v,k)),get:k=>tx("readonly",st=>st.get(k)),del:k=>tx("readwrite",st=>st.delete(k))};})();
 const lsLoad = () => {try{return JSON.parse(localStorage.getItem(LS)||"[]")}catch{return[]}};
 const lsSave = () => {try{localStorage.setItem(LS,JSON.stringify(bakes))}catch{}};
 async function saveBake(b){
@@ -241,6 +270,7 @@ async function saveBake(b){
 }
 async function deleteBake(id){
   const b=bakes.find(x=>x.id===id);
+  for(const p of b?.photos||[]) if(p&&p.local&&!bakes.some(x=>x.id!==id&&x.photos?.some(q=>q&&q.local===p.local))) try{await idb.del(p.local)}catch{}
   if(assets&&b?.photos?.length){for(const p of b.photos){if(typeof p==="string"&&!bakes.some(x=>x.id!==id&&x.photos?.includes(p)))try{await assets.delete(p)}catch{}}}
   if(db){await db.doc("bakes/"+id).delete()} else {bakes=bakes.filter(x=>x.id!==id);lsSave();render()}
 }
@@ -273,14 +303,20 @@ function update(){
   const flour=b.flour||0, total=(b.flour||0)+(b.water||0)+(b.starter||0)+(b.salt||0)+(b.vwg||0);
   // starter assumed 100% hydration: half flour, half water
   const tf=flour+(b.starter||0)/2, tw=(b.water||0)+(b.starter||0)/2;
+  const n = loafCount(b);
+  const rows = [...ING.map(f=>[f[1],b[f[0]]||0]),["Total dough",total]];
+  $("scaled").innerHTML = flour&&n!==1 ? `<table><caption>Weigh out for ${fmtN(n)} loaves</caption><thead><tr><th>Ingredient</th><th>1 loaf</th><th>${fmtN(n)} loaves</th></tr></thead><tbody>${rows.map(([name,v],i)=>`<tr class="${i===rows.length-1?"tot":""}"><td>${name}</td><td>${fmtN(v)} g</td><td>${fmtN(v*n)} g</td></tr>`).join("")}</tbody></table><p class="hint">Mixing a bigger batch can take a little longer to come together; your mixer's bowl size sets the limit.</p>` : "";
   $("ratios").innerHTML = flour? `Hydration <b>${(tw/tf*100).toFixed(1)}%</b> · Starter <b>${((b.starter||0)/flour*100).toFixed(0)}%</b> · Salt <b>${((b.salt||0)/flour*100).toFixed(1)}%</b> · Dough <b>${total} g</b><div class="hint">Hydration counts the starter as half flour, half water (100% starter).</div>`:"";
   const t=b.doughTemp;
   $("bulkHint").textContent = t? `Recipe guide: at ${t}°F you'd pre-shape about ${fmtH(6 - (t-73)*20/60)} after starting the autolyse (6 h at 73°F, ±20 min per degree).` : "Add your dough temp to see the recipe's suggested timing (6 h from autolyse at 73°F, about 20 min less per degree warmer).";
   const ot=(b.covered||0)+(b.uncovered||0);
   $("ovenTotal").innerHTML = ot?`Total bake <b>${ot} min</b>`+(b.weight&&total?` · Water loss <b>${((1-b.weight/total)*100).toFixed(1)}%</b>`:""):"";
   const prev = editingId ? sorted().filter(x=>x.id!==editingId && (x.date+x.id)<( (bakes.find(z=>z.id===editingId)||{}).date+editingId)).pop() : last();
-  TRACK.forEach(k=>{const L=$("L_"+k)||$(k).parentElement;L.classList.toggle("changed",!!prev&&prev[k]!=null&&b[k]!=null&&prev[k]!==b[k])});
+  TRACK.forEach(k=>{const L=$("L_"+k)||$(k).parentElement;L.classList.toggle("changed",!!prev&&sv(prev,k)!=null&&sv(b,k)!=null&&sv(prev,k)!==sv(b,k))});
 }
+const sv = (b,k) => k==="loaves" ? (b ? loafCount(b) : null) : b?.[k];
+const loafCount = b => { const n=+b.loaves; return n>0 ? n : 1; };
+const fmtN = v => { const r=Math.round(v*10)/10; return Number.isInteger(r)?String(r):r.toFixed(1); };
 const fmtH = h => {const m=Math.round(h*60);return Math.floor(m/60)+" h "+String(m%60).padStart(2,"0")+" min"};
 document.addEventListener("input",e=>{if($("viewNew").contains(e.target))update()});
 
@@ -292,6 +328,7 @@ function thumbHTML(p,i,rm){
   const alt=`Bread photo ${i+1}`;
   const img = typeof p==="string"
     ? `<img loading="lazy" src="${esc(photoUrl(p))}" data-full="${esc(photoUrl(p))}" alt="${alt}">`
+    : p.local ? `<img src="${isThumb(p.thumb)?p.thumb:""}" data-local="${esc(p.local)}" alt="${alt}">`
     : `<img src="${isThumb(p.thumb)?p.thumb:""}" data-drive="${esc(p.drive)}" alt="${alt}">`;
   return `<figure>${img}${rm?`<button type="button" data-rm="${i}" aria-label="Remove photo">×</button>`:""}</figure>`;
 }
@@ -372,23 +409,36 @@ async function driveImageURL(id){
   const bin=atob(data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
   return fullCache[id]=URL.createObjectURL(new Blob([u8],{type}));
 }
+async function saveLocalPhoto(file,date){
+  let big; try{big=await shrink(file,1600,0.85)}catch{big=file}
+  let thumb=""; try{thumb=await toDataURL(await shrink(file,240,0.7))}catch{}
+  const id="p"+Date.now()+Math.random().toString(36).slice(2,7);
+  await idb.put(id,big);
+  return {local:id,thumb:isThumb(thumb)?thumb:"",name:date+" "+id+".jpg"};
+}
 async function addFiles(list){
   const date=$("date").value||today();
   for(const f of list){
     if(!f.type.startsWith("image/"))continue;
     uploading++;drawFormThumbs();
-    try{photos.push(await uploadToDrive(f,date));$("msg").textContent="Photo saved to Google Drive (Sourdough bakes › "+date+"). Remember to save the bake."}
-    catch(err){$("msg").textContent=driveErr(err)}
+    try{
+      if(mcp){photos.push(await uploadToDrive(f,date));$("msg").textContent="Photo saved to Google Drive (Sourdough bakes › "+date+"). Remember to save the bake."}
+      else{photos.push(await saveLocalPhoto(f,date));$("msg").textContent="Photo saved on this phone. Remember to save the bake."}
+    }
+    catch(err){$("msg").textContent=mcp?driveErr(err):"Couldn't save the photo on this phone: "+(err?.message||err)}
     finally{uploading--;drawFormThumbs()}
   }
 }
-["camIn","galIn"].forEach(id=>$(id).addEventListener("change",e=>{const fs=[...e.target.files];e.target.value="";if(mcp)addFiles(fs)}));
+["camIn","galIn"].forEach(id=>$(id).addEventListener("change",e=>{const fs=[...e.target.files];e.target.value="";if(mcp||!IN_CLAUDE)addFiles(fs)}));
 $("formThumbs").addEventListener("click",e=>{const rm=e.target.closest("button[data-rm]");if(rm){photos.splice(+rm.dataset.rm,1);drawFormThumbs();return}});
 document.addEventListener("click",async e=>{
-  const im=e.target.closest("img[data-full],img[data-drive]");if(!im)return;
+  const im=e.target.closest("img[data-full],img[data-drive],img[data-local]");if(!im)return;
   const v=$("viewerImg");$("viewerLink").hidden=true;$("viewerNote").textContent="";
   $("viewer").hidden=false;$("viewerClose").focus();
   if(im.dataset.full){v.src=im.dataset.full;return}
+  if(im.dataset.local){v.src=im.getAttribute("src")||"";
+    try{const bl=await idb.get(im.dataset.local);if(bl){const u=URL.createObjectURL(bl);v.src=u}else $("viewerNote").textContent="The full-size photo isn't on this phone (only the preview is)."}catch{}
+    return}
   const id=im.dataset.drive;
   v.src=im.getAttribute("src")||"";
   $("viewerLink").href="https://drive.google.com/file/d/"+encodeURIComponent(id)+"/view";$("viewerLink").hidden=false;
@@ -407,6 +457,7 @@ $("save").addEventListener("click",async()=>{
   const old = bakes.find(x=>x.id===b.id);
   b.created = old?.created || new Date().toISOString();
   b.photos = photos.slice();
+  b.appVersion = APP_VERSION;
   if(uploading){$("msg").textContent="Wait for the photo to finish uploading.";return}
   $("save").disabled=true;
   try{await saveBake(b);$("msg").textContent=(editingId?"Bake updated":"Bake saved")+" — "+fmtDate(b.date)+".";editingId=null;$("editNote").hidden=true;$("save").textContent="Save bake";showTab("hist")}
@@ -428,7 +479,7 @@ $("tabNew").onclick=()=>showTab("new");$("tabTimer").onclick=()=>showTab("timer"
 const overall = b => ((b.crust+b.crumb+b.taste)/3);
 function diffChips(b,prev){
   if(!prev) return `<span>First bake</span>`;
-  const ch=TRACK.filter(k=>prev[k]!=null&&b[k]!=null&&prev[k]!==b[k]).map(k=>`${esc(LABEL[k])}: ${esc(prev[k])} → ${esc(b[k])} ${esc(UNIT[k])}`);
+  const ch=TRACK.filter(k=>sv(prev,k)!=null&&sv(b,k)!=null&&sv(prev,k)!==sv(b,k)).map(k=>`${esc(LABEL[k])}: ${esc(sv(prev,k))} → ${esc(sv(b,k))} ${esc(UNIT[k])}`);
   return ch.length?ch.map(c=>`<span>${c}</span>`).join(""):`<span>Same settings as previous bake</span>`;
 }
 function render(){
@@ -446,14 +497,15 @@ function render(){
     <div class="chips">${diffChips(b,prev)}</div>
     <dl>
      <div><dt>Crust · Crumb · Taste</dt><dd>${b.crust} · ${b.crumb} · ${b.taste}</dd></div>
-     <div><dt>Final weight</dt><dd>${b.weight!=null?esc(b.weight)+" g":"—"}</dd></div>
+     <div><dt>Final weight per loaf</dt><dd>${b.weight!=null?esc(b.weight)+" g":"—"}</dd></div>
      <div><dt>Dough temp</dt><dd>${b.doughTemp!=null?esc(b.doughTemp)+"°F":"—"}</dd></div>
      <div><dt>Autolyse · Coil fold</dt><dd>${esc(b.autolyse)} · ${esc(b.coilFold)} min</dd></div>
      <div><dt>Mix (P2 + P4)</dt><dd>${esc(b.mixLow)} + ${esc(b.mixHigh)} min</dd></div>
      <div><dt>Bulk · Cold proof</dt><dd>${esc(b.bulk)} · ${esc(b.coldProof)} h</dd></div>
      <div><dt>Oven</dt><dd>${esc(b.preheat)} → ${esc(b.bakeTemp)}°F</dd></div>
      <div><dt>Covered + uncovered</dt><dd>${esc(b.covered)} + ${esc(b.uncovered)} min</dd></div>
-     <div><dt>Flour/Water/Starter/Salt/VWG</dt><dd>${[b.flour,b.water,b.starter,b.salt,b.vwg].map(esc).join("/")}</dd></div>
+     <div><dt>Loaves</dt><dd>${esc(loafCount(b))}</dd></div>
+     <div><dt>Flour/Water/Starter/Salt/VWG (per loaf)</dt><dd>${[b.flour,b.water,b.starter,b.salt,b.vwg].map(esc).join("/")}</dd></div>
     </dl>
     ${b.photos?.length?`<div class="thumbs" style="margin:8px 0">${b.photos.map((p,i)=>thumbHTML(p,i,false)).join("")}</div>`:""}
     ${b.notes?`<p style="margin:6px 0">${esc(b.notes)}</p>`:""}
@@ -471,7 +523,7 @@ $("list").addEventListener("click",e=>{
   const b=bakes.find(x=>x.id===btn.dataset.id);if(!b)return;
   if(btn.dataset.act==="again"){editingId=null;$("editNote").hidden=true;$("save").textContent="Save bake";fillForm(b,false);$("msg").textContent="Settings copied from "+fmtDate(b.date)+".";showTab("new")}
   if(btn.dataset.act==="edit"){editingId=b.id;fillForm(b,true);$("editNote").hidden=false;$("editNote").textContent="Editing the bake from "+fmtDate(b.date)+".";$("save").textContent="Update bake";$("msg").textContent="";showTab("new")}
-  if(btn.dataset.act==="del"){pendingDel=b.id;$("confirmText").textContent="Delete the bake from "+fmtDate(b.date)+"? This can't be undone. Its photos stay in your Google Drive.";$("cYes").textContent="Delete";$("confirmBox").hidden=false;$("cNo").focus()}
+  if(btn.dataset.act==="del"){pendingDel=b.id;$("confirmText").textContent="Delete the bake from "+fmtDate(b.date)+"? This can't be undone."+(IN_CLAUDE?" Its photos stay in your Google Drive.":" Its photos are deleted too.");$("cYes").textContent="Delete";$("confirmBox").hidden=false;$("cNo").focus()}
 });
 let confirmFn=null;
 function ask(text,yes,fn){confirmFn=fn;$("confirmText").textContent=text;$("cYes").textContent=yes;$("confirmBox").hidden=false;$("cNo").focus()}
@@ -495,7 +547,7 @@ function stepsFor(s){
    {k:"proofRT",name:"Shape & room-temp proof",min:15,todo:"Shape the loaf, put it in the linen-lined banneton and cover it."},
    {k:"coldProof",name:"Cold proof in fridge",min:H((s.coldProof||0)*60-60),todo:"Banneton in the fridge. When this ends, start preheating (the last hour of the cold proof)."},
    {k:"preheat",name:`Preheat pan at ${s.preheat}°F`,min:60,todo:`Oven and pan on at ${s.preheat}°F. The dough stays in the fridge.`},
-   {k:"covered",name:"Bake covered",min:s.covered,todo:`Turn the dough into the hot pan, score it, add an ice cube, put the lid on. Turn the oven down to ${s.bakeTemp}°F.`},
+   {k:"covered",name:"Bake covered",min:s.covered,todo:`Turn the dough into the hot pan, score it, add an ice cube, put the lid on. Turn the oven down to ${s.bakeTemp}°F.`+(loafCount(s)>1?" These times are for one loaf; with one pan, bake the loaves one after the other.":"")},
    {k:"uncovered",name:"Bake uncovered",min:s.uncovered,todo:"Take the lid off and keep baking."},
    {k:"cool",name:"Cool on a rack",min:30,todo:"Loaf on a wire rack. Weigh it for your log, then cut and taste."}
   ].map(x=>({...x,min:Math.max(0,+x.min||0)}));
@@ -538,7 +590,7 @@ function drawTimer(){
   $("tmTools").hidden=!tm||tm.done;
   if(!tm){
     const s=readForm(),st=stepsFor(s),total=st.reduce((a,x)=>a+x.min,0);
-    $("tmMain").innerHTML=`<div class="now"><div class="stepNo">Ready when you are</div><h2>Start bake day</h2><p class="todo">Uses the settings on your New bake tab: autolyse ${esc(s.autolyse)} min, bulk ${esc(s.bulk)} h, cold proof ${esc(s.coldProof)} h, bake ${esc(s.covered)} + ${esc(s.uncovered)} min. About ${durTxt(total)} from start to cutting.</p><div class="row"><button class="primary" id="tmStart">Start: autolyse now</button></div></div>`;
+    $("tmMain").innerHTML=`<div class="now"><div class="stepNo">Ready when you are</div><h2>Start bake day</h2><p class="todo">Uses the settings on your New bake tab${loafCount(s)!==1?` for ${esc(fmtN(loafCount(s)))} loaves`:""}: autolyse ${esc(s.autolyse)} min, bulk ${esc(s.bulk)} h, cold proof ${esc(s.coldProof)} h, bake ${esc(s.covered)} + ${esc(s.uncovered)} min. About ${durTxt(total)} from start to cutting.</p><div class="row"><button class="primary" id="tmStart">Start: autolyse now</button></div></div>`;
     $("planTitle").textContent="Plan if you start now";
     $("plan").innerHTML=planRows(st,Date.now(),0,null);
     $("tmStart").onclick=()=>{unlockAudio();tm={settings:readForm(),i:0,stepStart:Date.now(),extra:0,log:[],acked:-1,done:false};tmSave()};
@@ -618,7 +670,48 @@ setInterval(()=>{
   const card=$("nowCard");if(card&&(left<0&&tm.acked!==tm.i)!==card.classList.contains("ring"))drawTimer();
 },1000);
 
+// ---- backup / restore (standalone app) ----
+async function makeBackup(){
+  const out={app:"sourdough-bake-log",version:1,appVersion:APP_VERSION,exported:new Date().toISOString(),bakes,photos:{}};
+  for(const b of bakes) for(const p of b.photos||[]) if(p&&p.local&&!out.photos[p.local]){
+    try{const bl=await idb.get(p.local);if(bl)out.photos[p.local]=await toDataURL(bl)}catch{}
+  }
+  return out;
+}
+$("bkSave").onclick=async()=>{
+  $("bkMsg").textContent="Preparing backup…";
+  try{const data=await makeBackup();
+    const blob=new Blob([JSON.stringify(data)],{type:"application/json"}),u=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=u;a.download="bake-log-backup-"+today()+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+    $("bkMsg").textContent=`Backup saved to your Downloads: ${bakes.length} bake${bakes.length===1?"":"s"}, ${Object.keys(data.photos).length} photo${Object.keys(data.photos).length===1?"":"s"}.`}
+  catch(err){$("bkMsg").textContent="Couldn't make the backup: "+(err?.message||err)}
+};
+$("bkIn").addEventListener("change",async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const data=JSON.parse(await f.text());
+    if(data?.app!=="sourdough-bake-log"||!Array.isArray(data.bakes))throw new Error("this isn't a Bake Log backup file");
+    let n=0;
+    for(const [id,url] of Object.entries(data.photos||{})){
+      if(typeof url!=="string"||!url.startsWith("data:image/"))continue;
+      const bin=atob(url.split(",")[1]),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+      await idb.put(id,new Blob([u8],{type:url.slice(5,url.indexOf(";"))}));
+    }
+    for(const b of data.bakes){if(b&&typeof b.id==="string"){bakes=bakes.filter(x=>x.id!==b.id).concat(b);n++}}
+    lsSave();render();
+    $("bkMsg").textContent=`Restored ${n} bake${n===1?"":"s"} from the backup.`;
+  }catch(err){$("bkMsg").textContent="Couldn't restore: "+(err?.message||err)}
+});
+
+// ---- standalone app: offline support and keep data from being cleared ----
+if(!IN_CLAUDE){
+  $("backup").hidden=false;
+  try{navigator.storage?.persist?.()}catch{}
+  if("serviceWorker" in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/.test(location.href))
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+
 // ---- start ----
+$("appVer").textContent="V"+APP_VERSION;
 fillForm(defaults(),false);
 let started=false;
 function useLocal(reason){
@@ -626,17 +719,17 @@ function useLocal(reason){
   if(!started){started=true;if(last())fillForm(last(),false)}
 }
 const timer=setTimeout(()=>{useLocal("Saving in this browser on this device only (cloud save didn't answer).")},10000);
-$("photoArea").hidden=true;$("photoOff").hidden=false;$("photoOff").textContent="Connecting to Google Drive…";
+if(IN_CLAUDE){$("photoArea").hidden=true;$("photoOff").hidden=false;$("photoOff").textContent="Connecting to Google Drive…"}
 (async()=>{
   mcp = window.claude?.use ? await window.claude.use("mcp").catch(()=>null) : null;
-  $("photoArea").hidden=!mcp;$("photoOff").hidden=!!mcp;
+  $("photoArea").hidden=!(mcp||!IN_CLAUDE);$("photoOff").hidden=!!(mcp||!IN_CLAUDE);
   $("photoOff").textContent = window.claude?.use
     ? "Photos save to your Google Drive, which this app can't reach right now. Check that Google Drive is connected in Claude's settings."
-    : "Photos only work in the Claude version of this app, which saves them to your Google Drive.";
+    : "";
 })();
 (async()=>{
   const d = window.claude?.use ? await window.claude.use("db").catch(()=>null) : null;
-  if(!d){clearTimeout(timer);useLocal("Saving in this browser on this device only.");return}
+  if(!d){clearTimeout(timer);useLocal("Saving on this phone. Use Back up on the History tab to keep a copy.");return}
   db=d;
   assets = await window.claude.use("assets").catch(()=>null);
   try{const sn=await db.doc("settings/drive").get();if(sn.exists){const v=sn.data();drv={root:v.root||null,days:{...(v.days||{})}}}}catch{}

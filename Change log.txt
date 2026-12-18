@@ -1,16 +1,22 @@
 Sourdough Bake Log - change log
 ================================
-The working app lives in your Claude account (open it from the Claude app or claude.ai).
-"Sourdough Bake Log.html" in this folder is a copy of the app's code, updated after every change.
+Version numbers: V<major>.<feature>.<fix>
+  - a new feature raises the middle number (V1.6.0 -> V1.7.0)
+  - a small fix raises the last number (V1.6.0 -> V1.6.1)
+  - the first number changes only for a big rework
+The version shows at the bottom of the app, and each saved bake records which version saved it.
 
-2026-12-18  First version: log each bake's ingredients, process, oven settings and results
-            (crust, crumb, taste 1-10), hydration and ratio maths, history with
-            changes-since-last-bake, best bake and score chart.
-2026-12-18  Added photos for each bake (camera or gallery).
-2026-12-18  Added bake-day timer: step-by-step countdowns with alarms, schedule with
-            clock times, "Log this bake" fills in the real times.
-2026-12-18  Photos now save to Google Drive (Sourdough bakes folder, one subfolder per bake date).
-2026-12-18  Started saving a copy of the app to D:\Bake Log after every change.
-2026-12-18  Ready for GitHub: app file renamed to index.html; added README.md, manifest.json
-            and app icons (so Android can install it from GitHub Pages). The GitHub copy saves
-            bakes in the browser only; photos work in the Claude version.
+V1.6.0  2026-12-18  Scale the recipe for two or more loaves: "Number of loaves" box, and a
+                    "Weigh out for N loaves" table. Amounts are entered per loaf; final weight
+                    is per loaf. Version number added to the app.
+V1.5.0  2026-12-18  Full app install: the GitHub version saves photos on the phone, has
+                    Back up / Restore on the History tab, and works offline (sw.js).
+V1.4.0  2026-12-18  Ready for GitHub: app file named index.html; added README.md, manifest.json
+                    and app icons so Android can install it.
+V1.3.0  2026-12-18  Photos save to Google Drive (Sourdough bakes folder, one subfolder per date).
+V1.2.0  2026-12-18  Bake-day timer: step-by-step countdowns with alarms, schedule with clock
+                    times, "Log this bake" fills in the real times.
+V1.1.0  2026-12-18  Photos for each bake (camera or gallery).
+V1.0.0  2026-12-18  First version: log ingredients, process, oven settings and results (crust,
+                    crumb, taste 1-10); hydration and ratio maths; history with changes since
+                    the last bake, best bake and score chart.
