@@ -1,12 +1,12 @@
 # Sourdough Bake Log
 
-**Version V1.10.0.** See `Change log.txt` for what changed in each version.
+**Version V1.11.0.** See `Change log.txt` for what changed in each version.
 
 A small web app for dialling in a sourdough loaf. You log each bake's settings and how it turned out, then change one setting at a time and compare.
 
 ## What it does
 
-- **Scale for more loaves:** set the number of loaves and the app shows the total amounts to weigh. The one-loaf recipe sits under *Edit recipe*.
+- **Scale for more loaves:** set the number of loaves and the app shows the total amounts to weigh. Tap any amount to type what you actually weighed; the app works out the one-loaf recipe for you.
 - **New bake:** ingredients (flour, water, starter, salt, vital wheat gluten), with hydration, starter % and salt % worked out for you. Also the process times (autolyse, mixing at power 2 and power 4, coil fold, bulk fermentation, cold proof) and the oven settings (preheat, bake temperature, covered and uncovered time).
 - **Results:** final baked weight, water loss, and 1–10 scores for crust colour, cut crumb and taste, plus notes.
 - **Changes since last bake:** any setting you change from the last bake turns gold.

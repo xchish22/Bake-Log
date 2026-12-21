@@ -6,6 +6,9 @@ Version numbers: V<major>.<feature>.<fix>
   - the first number changes only for a big rework
 The version shows at the bottom of the app, and each saved bake records which version saved it.
 
+V1.11.0 2026-12-21  Enter what you actually weighed: tap any amount in "What to weigh" and type
+                    it. The app saves it with the bake and works out the one-loaf recipe.
+                    Changed amounts are marked, and History shows them per loaf.
 V1.10.0 2026-12-18  Simpler ingredients for beginners: choose the number of loaves with - and +,
                     and a large "What to weigh" list shows the total amounts. The one-loaf
                     recipe is tucked under "Edit recipe" (marked "changed" if it differs

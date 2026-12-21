@@ -103,6 +103,10 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
 #weigh .row span{font-size:17px}
 #weigh .row b{font-family:Manrope,system-ui,sans-serif;font-weight:800;font-size:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #weigh .tot{border-bottom:0}
+#weigh label.row{color:var(--ink);cursor:text}
+#weigh .wv{display:flex;align-items:center;gap:6px;font-weight:800;font-size:20px}
+#weigh label.row input{display:block;width:120px;margin:0;padding:6px 10px;min-height:46px;text-align:right;font:800 22px/1 Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#weigh label.row.changed span:first-child::after{content:"changed";margin-left:8px;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--gold);color:var(--on);vertical-align:middle}
 #weigh .tot b{color:var(--acc-text)}
 #recipeBox{margin-top:16px;border:1px solid var(--line);border-radius:16px;padding:0 14px;background:var(--card2)}
 #recipeBox summary{min-height:48px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;font-weight:600;list-style:none;padding:6px 0}
@@ -149,7 +153,13 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
         <button type="button" id="loafPlus" aria-label="One loaf more">+</button>
       </div>
     </div>
-    <div id="weigh"></div>
+    <div id="weigh">
+      <h3 id="weighTitle">What to weigh</h3>
+      <p class="hint" style="margin:0 0 4px">Used a different amount today? Tap a number and type what you actually weighed.</p>
+      <div id="weighRows"></div>
+      <div class="row tot"><span>Total dough</span><b id="wTotal"></b></div>
+      <p class="hint" id="weighBig" hidden>A bigger batch can take a little longer to come together in the mixer; your bowl size sets the limit.</p>
+    </div>
     <details id="recipeBox">
       <summary>Edit recipe <span class="sub">amounts for one loaf</span><span id="recipeChanged" hidden>changed</span></summary>
       <p class="hint" style="margin-top:0">Only change these to adjust the recipe itself. The list above multiplies them by the number of loaves.</p>
@@ -333,7 +343,7 @@ input[type=range]{accent-color:var(--gold)}
 <script>
 {
 const $ = id => document.getElementById(id);
-const APP_VERSION = "1.10.0";   // bump on every change: big feature → middle number, small fix → last number
+const APP_VERSION = "1.11.0";   // bump on every change: big feature → middle number, small fix → last number
 // ---- field definitions (key, label, unit, default) ----
 const ING = [["flour","Flour","g",400],["water","Water","g",250],["starter","Starter","g",80],["salt","Salt","g",9],["vwg","Vital wheat gluten","g",5]];
 const PROC = [["autolyse","Autolyse","min",30],["mixLow","Mix at power 2","min",5],["mixHigh","Mix at power 4","min",3],["coilFold","Coil fold after","min",30],["bulk","Bulk fermentation","hours",5.5],["coldProof","Cold proof (fridge)","hours",14]];
@@ -353,6 +363,15 @@ const num = v => v===""||v==null||isNaN(+v)?null:+v;
 
 // ---- build form ----
 const fieldHTML = f => `<label id="L_${f[0]}">${f[1]} <span class="unit">${f[2]}</span><input id="${f[0]}" type="number" inputmode="decimal" step="any"></label>`;
+$("weighRows").innerHTML = ING.map(f=>`<label class="row" id="W_${f[0]}"><span>${f[1]}</span><span class="wv"><input id="w_${f[0]}" type="number" inputmode="decimal" step="any" min="0" aria-label="${f[1]} to weigh, grams"> g</span></label>`).join("");
+// typing a total stores the one-loaf amount (total ÷ loaves), so the recipe and the totals always agree
+$("weighRows").addEventListener("input",e=>{
+  const el=e.target; if(!el.id?.startsWith("w_")) return;
+  const v=parseFloat(el.value); if(!(v>=0)) return;
+  const n=loafCount({loaves:$("loaves").value});
+  $(el.id.slice(2)).value = Math.round(v/n*100)/100;
+});
+$("weighRows").addEventListener("change",e=>{ if(e.target.id?.startsWith("w_")) update(); });
 const stepLoaves=d=>{const el=$("loaves");el.value=Math.max(1,Math.round(+el.value||1)+d);el.dispatchEvent(new Event("input",{bubbles:true}))};
 $("loafMinus").onclick=()=>stepLoaves(-1);$("loafPlus").onclick=()=>stepLoaves(1);
 $("ingGrid").innerHTML = ING.map(fieldHTML).join("");
@@ -410,12 +429,10 @@ function update(){
   // starter assumed 100% hydration: half flour, half water
   const tf=flour+(b.starter||0)/2, tw=(b.water||0)+(b.starter||0)/2;
   const n = loafCount(b);
-  const rows = [...ING.map(f=>[f[1],(b[f[0]]||0)*n]),["Total dough",total*n]];
-  $("weigh").innerHTML = flour
-    ? `<h3>${n===1?"What to weigh":`What to weigh for ${fmtN(n)} loaves`}</h3>`
-      + rows.map(([name,v],i)=>`<div class="row${i===rows.length-1?" tot":""}"><span>${name}</span><b>${fmtN(v)} g</b></div>`).join("")
-      + (n>1?`<p class="hint">A bigger batch can take a little longer to come together in the mixer; your bowl size sets the limit.</p>`:"")
-    : `<p class="hint">Open Edit recipe below to set your amounts.</p>`;
+  $("weighTitle").textContent = n===1 ? "What to weigh" : `What to weigh for ${fmtN(n)} loaves`;
+  ING.forEach(f=>{ const el=$("w_"+f[0]); if(document.activeElement!==el) el.value = fmtN((b[f[0]]||0)*n); });
+  $("wTotal").textContent = fmtN(total*n)+" g";
+  $("weighBig").hidden = n<=1;
   $("ratios").innerHTML = flour? `Hydration <b>${(tw/tf*100).toFixed(1)}%</b> · Starter <b>${((b.starter||0)/flour*100).toFixed(0)}%</b> · Salt <b>${((b.salt||0)/flour*100).toFixed(1)}%</b> · Dough <b>${total} g</b><div class="hint">Hydration counts the starter as half flour, half water (100% starter).</div>`:"";
   const t=b.doughTemp;
   $("bulkHint").textContent = t? `Recipe guide: at ${t}°F you'd pre-shape about ${fmtH(6 - (t-73)*20/60)} after starting the autolyse (6 h at 73°F, ±20 min per degree).` : "Add your dough temp to see the recipe's suggested timing (6 h from autolyse at 73°F, about 20 min less per degree warmer).";
@@ -424,6 +441,7 @@ function update(){
   const prev = editingId ? sorted().filter(x=>x.id!==editingId && (x.date+x.id)<( (bakes.find(z=>z.id===editingId)||{}).date+editingId)).pop() : last();
   TRACK.forEach(k=>{const L=$("L_"+k)||$(k).parentElement;L.classList.toggle("changed",!!prev&&sv(prev,k)!=null&&sv(b,k)!=null&&sv(prev,k)!==sv(b,k))});
   $("recipeChanged").hidden=!ING.some(f=>$("L_"+f[0])?.classList.contains("changed"));
+  ING.forEach(f=>$("W_"+f[0]).classList.toggle("changed",$("L_"+f[0]).classList.contains("changed")));
 }
 const sv = (b,k) => k==="loaves" ? (b ? loafCount(b) : null) : b?.[k];
 const loafCount = b => { const n=+b.loaves; return n>0 ? n : 1; };
@@ -590,7 +608,7 @@ $("tabNew").onclick=()=>showTab("new");$("tabTimer").onclick=()=>showTab("timer"
 const overall = b => ((b.crust+b.crumb+b.taste)/3);
 function diffChips(b,prev){
   if(!prev) return `<span>First bake</span>`;
-  const ch=TRACK.filter(k=>sv(prev,k)!=null&&sv(b,k)!=null&&sv(prev,k)!==sv(b,k)).map(k=>`${esc(LABEL[k])}: ${esc(sv(prev,k))} → ${esc(sv(b,k))} ${esc(UNIT[k])}`);
+  const ch=TRACK.filter(k=>sv(prev,k)!=null&&sv(b,k)!=null&&sv(prev,k)!==sv(b,k)).map(k=>`${esc(LABEL[k])}${ING.some(f=>f[0]===k)?" per loaf":""}: ${esc(sv(prev,k))} → ${esc(sv(b,k))} ${esc(UNIT[k])}`);
   return ch.length?ch.map(c=>`<span>${c}</span>`).join(""):`<span>Same settings as previous bake</span>`;
 }
 function render(){
